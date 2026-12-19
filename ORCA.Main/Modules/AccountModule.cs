@@ -7,25 +7,21 @@ using NSA.Network.Core.Accounts.v2;
 using ORCA.Main.Bosses;
 using ORCA.Main.Exceptions;
 using ORCA.Main.Extensions;
-using ORCA.Main.Models;
-using ORCA.Main.Util;
-using System.Security.Cryptography;
 using System.Web;
-using static ORCA.Main.Util.CommonOpUtil;
 
 namespace ORCA.Main.Modules;
 
 [SlashCommand("account", "Manage or link a Nintendo Account.")]
 public class AccountModule(
-    DatabaseBoss db,
+    AccountLinkBoss links,
+    AccountTokenBoss tokens,
     NetworkingBoss nw,
-    SessionBoss sb,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
-    private readonly DatabaseBoss _db = db;
+    private readonly AccountLinkBoss _links = links;
+    private readonly AccountTokenBoss _tokens = tokens;
     private readonly NetworkingBoss _nw = nw;
-    private readonly SessionBoss _sb = sb;
 
     private readonly ILogger _logger = logger;
 
@@ -37,28 +33,14 @@ public class AccountModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
 
-        // Delete an old login message if it exists.
-        if (_db.LoginMessageDB.TryGet(userId, out ulong oldMsgId))
-        {
-            _db.LoginMessageDB.ForceDelete(userId);
-            await dmChannel.TryDeleteMessage(oldMsgId);
-        }
-
-        if (_db.TokenDB.TryGet(userId, out ulong _))
-        {
-            throw new AccountExceptions.UserAlreadyExists();
-        }
-
-        // Generate a sign in URL and send it to the user.
-        var authPair = Authorize.GenerateLoginPair();
-        _db.AuthVerifierDB.Upsert(userId, authPair.Verifier);
+        var signInUrl = await _links.GenerateLinkURL(userId, dmChannel);
 
         var response = new EmbedProperties
         {
             Title = "Login to your Nintendo Account",
             Description = string.Join("\n\n",
             [
-                $"To link the bot to your Nintendo Account, sign into with your Nintendo Account [with this link]({authPair.URL}).",
+                $"To link the bot to your Nintendo Account, sign into with your Nintendo Account [with this link]({signInUrl}).",
                 "On the 'Link your account' page, right-click (desktop) or long-press (mobile) the 'Select this account' button and copy the URL.",
                 "Then, run the `/account login_step_2` command and provide the copied URL to complete the login."
             ]),
@@ -67,8 +49,7 @@ public class AccountModule(
         };
         var loginMsg = await dmChannel.SendMessageAsync(new MessageProperties { Embeds = [response] });
 
-        // Save the login message to the database.
-        _db.LoginMessageDB.Upsert(userId, loginMsg.Id);
+        _links.SaveLoginMessageId(userId, loginMsg.Id);
 
         await Context.Interaction.SendReplyDeferredAsync("Sent a login link to your DMs.", true);
     }
@@ -102,10 +83,7 @@ public class AccountModule(
             throw new AccountExceptions.InvalidUrl();
         }
 
-        if (!_db.AuthVerifierDB.TryGet(userId, out string verifier))
-        {
-            throw new AccountExceptions.AuthVerifierMissing();
-        }
+        var verifier = _links.GetLoginVerifier(userId);
 
         // Get a Session Token from Nintendo.
         var request = new ApiSessionToken
@@ -124,31 +102,7 @@ public class AccountModule(
         ]);
         await dmChannel.SendMessageAsync(new MessageProperties { Content =  disclaimer });
 
-        // Delete the login message.
-        if (_db.LoginMessageDB.TryGet(userId, out ulong loginMsgId))
-        {
-            _db.LoginMessageDB.ForceDelete(userId);
-            await dmChannel.TryDeleteMessage(loginMsgId);
-        }
-
-        // Create the Token Storage message.
-        var tokenMsg = await dmChannel.SendMessageAsync(new MessageProperties { Content = "TokenMessage" });
-        
-        _db.TokenDB.Upsert(userId, tokenMsg.Id);
-        _db.AuthVerifierDB.ForceDelete(userId);
-
-        // Create an AES key.
-        var aesKey = RandomNumberGenerator.GetBytes(32);
-        _db.KeyDB.Upsert(userId, aesKey);
-
-        var tokens = new DMTokens
-        {
-            SessionToken = sessionTokenResult.SessionToken,
-            MessageId = tokenMsg.Id,
-            AesKey = aesKey
-        };
-
-        await dmChannel.SetUserTokens(tokens);
+        await _links.SaveLinkAsync(userId, dmChannel, sessionTokenResult.SessionToken);
 
         _logger.LogInformation("User {UserID} has linked a Nintendo Account.", userId);
         await Context.Interaction.SendReplyDeferredAsync("Successfully logged in.", true);
@@ -159,18 +113,9 @@ public class AccountModule(
     {
         await Context.Interaction.Defer();
 
-        var state = new ValidateRequest
-        {
-            UserId = Context.User.Id,
-            DmChannel = await Context.User.GetDMChannelAsync(),
-            Session = _sb.GetSession(Context.User.Id),
-
-            DB = _db,
-            NW = _nw
-        };
-
-        // Get and validate the Session Token.
-        var tokens = await ValidateSessionToken(state);
+        var userId = Context.User.Id;
+        var dmChannel = await Context.User.GetDMChannelAsync();
+        var tokens = await _tokens.ValidateSessionTokenAsync(userId, dmChannel);
 
         // Exchange for Api Tokens with Nintendo.
         var apiRequest = new ApiToken
@@ -223,13 +168,13 @@ public class AccountModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
 
-        if (!_db.TokenDB.TryGet(userId, out ulong _))
+        if (!_links.HasLink(userId))
         {
             await Context.Interaction.SendReplyDeferredAsync("Cannot unlink. There is no account linked to this profile.", true);
             return;
         }
 
-        await CommonOpUtil.Logout(userId, dmChannel, _db);
+        await _links.DeleteLinkAsync(userId, dmChannel);
 
         _logger.LogInformation("User {UserID} has unlinked their Nintendo Account.", userId);
         await Context.Interaction.SendReplyDeferredAsync("Successfully unlinked your Nintendo Account.", true);

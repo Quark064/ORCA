@@ -6,19 +6,18 @@ using NSA.Network.Core.Api.v4;
 using ORCA.Main.Bosses;
 using ORCA.Main.Extensions;
 using ORCA.Main.Util;
-using static ORCA.Main.Util.CommonOpUtil;
 
 namespace ORCA.Main.Modules;
 
 [SlashCommand("nsa", "Use features of the Nintendo Switch App [NSA].")]
 public class NsaModule(
-    DatabaseBoss db,
+    AccountTokenBoss tokens,
     NetworkingBoss nw,
     SessionBoss sb,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
-    private readonly DatabaseBoss _db = db;
+    private readonly AccountTokenBoss _tokens = tokens;
     private readonly NetworkingBoss _nw = nw;
     private readonly SessionBoss _sb = sb;
 
@@ -29,25 +28,18 @@ public class NsaModule(
     {
         await Context.Interaction.Defer();
 
-        var state = new ValidateRequest
-        {
-            UserId = Context.User.Id,
-            DmChannel = await Context.User.GetDMChannelAsync(),
-            Session = _sb.GetSession(Context.User.Id),
+        var userId = Context.User.Id;
+        var dmChannel = await Context.User.GetDMChannelAsync();
+        var session = _sb.GetSession(userId);
 
-            DB = _db,
-            NW = _nw            
-        };
-
-        var okNsa = await ValidateNsaToken(state);
-        await state.DmChannel.SetUserTokens(okNsa);
+        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var selfRequest = new ShowSelf
         {
             NsaToken = okNsa.NsaToken!,
             Id = JwtUtil.GetSubU64FromNsaToken(okNsa.NsaToken!)
         };
-        var result = await _nw.GetSelf(selfRequest, state.Session);
+        var result = await _nw.GetSelf(selfRequest, session);
 
         var response = new EmbedProperties
         {
@@ -85,24 +77,17 @@ public class NsaModule(
     {
         await Context.Interaction.Defer();
 
-        var state = new ValidateRequest
-        {
-            UserId = Context.User.Id,
-            DmChannel = await Context.User.GetDMChannelAsync(),
-            Session = _sb.GetSession(Context.User.Id),
+        var userId = Context.User.Id;
+        var dmChannel = await Context.User.GetDMChannelAsync();
+        var session = _sb.GetSession(userId);
 
-            DB = _db,
-            NW = _nw
-        };
-
-        var okNsa = await ValidateNsaToken(state);
-        await state.DmChannel.SetUserTokens(okNsa);
+        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var mediaRequest = new MediaList
         {
             NsaToken = okNsa.NsaToken!,
         };
-        var result = await _nw.GetMedia(mediaRequest, state.Session);
+        var result = await _nw.GetMedia(mediaRequest, session);
 
         var latestUpload = result.Media.FirstOrDefault();
         if (latestUpload == null)
@@ -114,7 +99,8 @@ public class NsaModule(
         // Videos are too large to reupload to Discord, so just embed the link.
         if (latestUpload.Type == "video")
         {
-            await Context.Interaction.SendReplyDeferredAsync($"[Clip from {latestUpload.AppName}]({latestUpload.ContentUri})");
+            await Context.Interaction.SendReplyDeferredAsync(
+                $"[Clip from {latestUpload.AppName}]({latestUpload.ContentUri}) (Nintendo media link expires <t:{DateTimeOffset.UtcNow.AddHours(12).ToUnixTimeSeconds()}:R>)");
             return;
         }
 
@@ -134,24 +120,17 @@ public class NsaModule(
 
         await Context.Interaction.Defer();
 
-        var state = new ValidateRequest
-        {
-            UserId = Context.User.Id,
-            DmChannel = await Context.User.GetDMChannelAsync(),
-            Session = _sb.GetSession(Context.User.Id),
+        var userId = Context.User.Id;
+        var dmChannel = await Context.User.GetDMChannelAsync();
+        var session = _sb.GetSession(userId);
 
-            DB = _db,
-            NW = _nw
-        };
-
-        var okNsa = await ValidateNsaToken(state);
-        await state.DmChannel.SetUserTokens(okNsa);
+        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var friendRequest = new FriendList
         {
             NsaToken = okNsa.NsaToken!,
         };
-        var result = await _nw.GetFriends(friendRequest, state.Session);
+        var result = await _nw.GetFriends(friendRequest, session);
 
         var onlineFriends = result.Friends
             .TakeWhile(f => f.Presence.State is "ONLINE" or "PLAYING")
@@ -189,32 +168,25 @@ public class NsaModule(
 
         await Context.Interaction.Defer();
 
-        var state = new ValidateRequest
-        {
-            UserId = Context.User.Id,
-            DmChannel = await Context.User.GetDMChannelAsync(),
-            Session = _sb.GetSession(Context.User.Id),
+        var userId = Context.User.Id;
+        var dmChannel = await Context.User.GetDMChannelAsync();
+        var session = _sb.GetSession(userId);
 
-            DB = _db,
-            NW = _nw
-        };
-
-        var okNsa = await ValidateNsaToken(state);
-        await state.DmChannel.SetUserTokens(okNsa);
+        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var selfRequest = new ShowSelf
         {
             NsaToken = okNsa.NsaToken!,
             Id = JwtUtil.GetSubU64FromNsaToken(okNsa.NsaToken!)
         };
-        var selfResult = await _nw.GetSelf(selfRequest, state.Session);
+        var selfResult = await _nw.GetSelf(selfRequest, session);
 
         var playLogRequest = new PlayLogShow
         {
             NsaToken = okNsa.NsaToken!,
             NsaId = selfResult.NsaId
         };
-        var result = await _nw.GetPlayLog(playLogRequest, state.Session);
+        var result = await _nw.GetPlayLog(playLogRequest, session);
 
         var embedList = result
             .Take(MAX_DISPLAY)

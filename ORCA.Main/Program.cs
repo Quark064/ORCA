@@ -47,6 +47,8 @@ builder.Services.AddHttpClient("AppClient", client =>
 builder.Services.AddSingleton<DatabaseBoss>();
 builder.Services.AddSingleton<NetworkingBoss>();
 builder.Services.AddSingleton<SessionBoss>();
+builder.Services.AddSingleton<AccountLinkBoss>();
+builder.Services.AddSingleton<AccountTokenBoss>();
 
 var host = builder.Build();
 host.AddModules(typeof(Program).Assembly);
