@@ -105,15 +105,14 @@ public static class CommonOpUtil
         // Get a new Bullet token if it is missing or expired.
         if (string.IsNullOrEmpty(tokens.BulletToken) || DateTimeOffset.UtcNow.AddSeconds(5).ToUnixTimeSeconds() >= tokens.BulletTokenExpirationTimestamp)
         {
-            var uuid = Guid.NewGuid();
-
+            var requestId = Guid.NewGuid();
             var wsTokenRequest = new WebServiceToken
             {
                 AccountLoginToken = tokens.NsaToken!,
                 ServiceId = 4834290508791808, // Splatoon 3 Applet ID
-                RequestId = uuid,
+                RequestId = requestId,
                 UnixTimestampSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                AttestationToken = request.Session.GenerateAttestationToken(GenMethod.H2, tokens.NsaToken!, uuid)
+                AttestationToken = request.Session.GenerateAttestationToken(GenMethod.H2, tokens.NsaToken!, requestId)
             };
             var wsResponse = await request.NW.GetWebServiceToken(wsTokenRequest, request.Session);
 
