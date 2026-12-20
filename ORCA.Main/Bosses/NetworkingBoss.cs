@@ -4,430 +4,264 @@ using NSA.Network.Core.Accounts.v2;
 using NSA.Network.Core.Api;
 using NSA.Network.Core.Api.v4;
 using NSA.Network.Core.Common;
+using NSA.Network.Core.Common.Interfaces;
 using NSA.Security.Core;
 using ORCA.Main.Exceptions;
+using ORCA.Main.Models;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 
 namespace ORCA.Main.Bosses;
 
 public class NetworkingBoss
 {
-    private readonly HttpClient _webClient;
-    private readonly HttpClient _apiClient;
-    private readonly HttpClient _appClient;
+    internal const string Http1ClientName = "Http1Client";
+    internal const string Http2ClientName = "Http2Client";
 
-    private readonly SessionBoss _sb;
+    private readonly HttpClient _http1Client;
+    private readonly HttpClient _http2Client;
+
+    private readonly EnvInfo _envInfo;
 
     private readonly ILogger _logger;
 
     public NetworkingBoss(
         IHttpClientFactory clientFactory,
-        SessionBoss sb,
+        EnvInfo envInfo,
+
         ILogger<NetworkingBoss> logger
     )
     {
-        _webClient = clientFactory.CreateClient("WebClient");
-        _apiClient = clientFactory.CreateClient("ApiClient");
-        _appClient = clientFactory.CreateClient("AppClient");
+        _http1Client = clientFactory.CreateClient(Http1ClientName);
+        _http2Client = clientFactory.CreateClient(Http2ClientName);
 
-        _sb = sb;
+        _envInfo = envInfo;
 
         _logger = logger;
     }
 
-    public async Task<ApiSessionTokenResponse> GetSessionToken(ApiSessionToken request)
-    {
-        try
-        {
-            var content = request.BuildRequest();
-            var result = await _webClient.PostAsync(request.URL, content);
+    #region JSON Endpoints
 
-            result.EnsureSuccessStatusCode();
-
-            var jsonResult = await result.Content.ReadAsStringAsync();
-
-            return JsonSerializer.Deserialize<ApiSessionTokenResponse>(jsonResult)!;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get Session Token.");
-            throw new NetworkExceptions.SessionTokenGetFailure();
-        }
-    }
-    
-    public async Task<ApiTokenResponse> GetApiTokens(ApiToken request)
-    {
-        try
-        {
-            var content = request.BuildRequest();
-            var result = await _webClient.PostAsync(request.URL, content);
-
-            result.EnsureSuccessStatusCode();
-
-            var jsonResult = await result.Content.ReadAsStringAsync();
-
-            return JsonSerializer.Deserialize<ApiTokenResponse>(jsonResult)!;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get Api Tokens");
-            throw new NetworkExceptions.ApiTokensGetFailure();
-        }
-    }
-
-    public async Task<UsersMeResponse> GetUsersMe(UsersMe request)
-    {
-        try
-        {
-            var httpRequest = new HttpRequestMessage(HttpMethod.Get, request.URL);
-            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.AccessToken);
-            httpRequest.Headers.TryAddWithoutValidation("Content-Type", "application/json");
-            httpRequest.Headers.TryAddWithoutValidation("Accept-Language", "en-US");
-
-            var result = await _apiClient.SendAsync(httpRequest);
-            
-            result.EnsureSuccessStatusCode();
-
-            var jsonResult = await result.Content.ReadAsStringAsync();
-
-            return JsonSerializer.Deserialize<UsersMeResponse>(jsonResult)!;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get UsersMe");
-            throw new NetworkExceptions.ApiTokensGetFailure();
-        }
-    }
+    public Task<ApiSessionTokenResponse> GetSessionToken(ApiSessionToken request) =>
+        SendJsonAsync<ApiSessionTokenResponse, NetworkExceptions.SessionTokenGetFailure>(
+            _http1Client, HttpMethod.Post, request, nameof(GetSessionToken), _envInfo.APIv1UserAgent,
+            buildContent: () => new FormUrlEncodedContent(request.BuildFormFields()),
+            configureHeaders: AcceptJson);
 
 
-    public async Task<AccountLoginResult> GetNsaToken(AccountLogin request, Session session)
-    {
-        try
-        {
-            var textBody = request.BuildRequest();
-            var cipherBody = await session.EncryptRequest(request.URL, string.Empty, textBody);
+    public Task<ApiTokenResponse> GetApiTokens(ApiToken request) =>
+        SendJsonAsync<ApiTokenResponse, NetworkExceptions.ApiTokensGetFailure>(
+            _http1Client, HttpMethod.Post, request, nameof(GetApiTokens), _envInfo.APIv1UserAgent,
+            buildContent: () => new StringContent(request.BuildJsonBody(), Encoding.UTF8, new MediaTypeHeaderValue("application/json")),
+            configureHeaders: AcceptJson);
 
-            using var content = new ByteArrayContent(cipherBody);
-            content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-            
-            content.Headers.Add("x-platform", "Android");
-            content.Headers.Add("x-productversion", _sb.Version.ToString());
 
-            var response = await _appClient.PostAsync(request.URL, content);
-
-            response.EnsureSuccessStatusCode();
-
-            var responseBytes = await response.Content.ReadAsByteArrayAsync();
-            var responseJson = await session.DecryptResponse(responseBytes);
-
-            var result = request.ParseResponse(responseJson, out ApiStatus statusCode);
-            if (statusCode != ApiStatus.OK)
+    public Task<UsersMeResponse> GetUsersMe(UsersMe request) =>
+        SendJsonAsync<UsersMeResponse, NetworkExceptions.ApiTokensGetFailure>(
+            _http1Client, HttpMethod.Get, request, nameof(GetUsersMe), _envInfo.APIv2UserAgent,
+            buildContent: CreateEmptyJsonContent,
+            configureHeaders: headers =>
             {
-                _logger.LogError("/Account/Login returned a non-success status code! {Json}", responseJson);
-                throw new NetworkExceptions.NsaTokenGetFailure();
-            }
+                headers.Authorization = new AuthenticationHeaderValue("Bearer", request.AccessToken);
+                headers.TryAddWithoutValidation("Accept-Language", "en-US");
+                AcceptJson(headers);
+            });
 
-            if (result == null)
+    public Task<BulletTokenResponse> GetBulletToken(BulletToken request) =>
+        SendJsonAsync<BulletTokenResponse, NetworkExceptions.BulletTokenGetFailure>(
+            _http2Client, HttpMethod.Post, request, nameof(GetBulletToken), _envInfo.WebViewUserAgent,
+            buildContent: CreateEmptyJsonContent,
+            configureHeaders: headers =>
             {
-                _logger.LogWarning("Failed to parse the response from /Account/Login! {Json}", responseJson);
-                throw new NetworkExceptions.NsaTokenGetFailure();
-            }
+                headers.TryAddWithoutValidation("x-app-ver", _envInfo.Version.ToString());
+                headers.TryAddWithoutValidation("x-gamewebtoken", request.GameWebToken);
+                headers.TryAddWithoutValidation("accept-language", "en-US");
+                headers.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
+            });
 
-            return result;
-        }
-        catch (NetworkExceptions.NsaTokenGetFailure)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get NSA Token.");
-            throw new NetworkExceptions.NsaTokenGetFailure();
-        }
-    }
+    #endregion JSON Endpoints
 
 
-    public async Task<MediaListResult> GetMedia(MediaList request, Session session)
-    {
-        try
-        {
-            var responseJson = await SendEncryptedRequest
-            (
-                request.URL,
-                request.NsaToken,
-                request.BuildRequest(),
-                session
-            );
+    #region Encrypted Endpoints
 
-            var result = request.ParseResponse(responseJson, out ApiStatus statusCode);
-            if (statusCode != ApiStatus.OK)
+    public Task<AccountLoginResult> GetNsaToken(AccountLogin request, Session session) =>
+        SendEncryptedAsync<AccountLoginResult, NetworkExceptions.NsaTokenGetFailure>(
+            request, session, nameof(GetNsaToken),
+            configureRequest: httpRequest =>
             {
-                _logger.LogError("/Media/List returned a non-success status code! {Json}", responseJson);
+                httpRequest.Content!.Headers.Add("x-platform", _envInfo.Platform.ToString());
+                httpRequest.Content.Headers.Add("x-productversion", _envInfo.Version.ToString());
+            });
 
-                throw new NetworkExceptions.MediaGetFailure();
-            }
-
-            if (result == null)
+    public Task<WebServiceTokenResponse> GetWebServiceToken(WebServiceToken request, Session session) =>
+        SendEncryptedAsync<WebServiceTokenResponse, NetworkExceptions.GameWebTokenGetFailure>(
+            request, session, nameof(GetWebServiceToken), bearerToken: request.AccountLoginToken,
+            configureRequest: httpRequest =>
             {
-                _logger.LogWarning("Failed to parse the response from /Media/List! {Json}", responseJson);
+                httpRequest.Headers.Add("x-platform", _envInfo.Platform.ToString());
+                httpRequest.Headers.Add("x-productversion", _envInfo.Version.ToString());
+            });
 
-                throw new NetworkExceptions.MediaGetFailure();
-            }
+    public Task<MediaListResult> GetMedia(MediaList request, Session session) =>
+        SendEncryptedAsync<MediaListResult, NetworkExceptions.MediaGetFailure>(
+            request, session, nameof(GetMedia), bearerToken: request.NsaToken);
 
-            return result;
-        }
-        catch (NetworkExceptions.MediaGetFailure)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get Media!");
-            throw new NetworkExceptions.MediaGetFailure();
-        }
-    }
+    public Task<FriendListResult> GetFriends(FriendList request, Session session) =>
+        SendEncryptedAsync<FriendListResult, NetworkExceptions.FriendGetFailure>(
+            request, session, nameof(GetFriends), bearerToken: request.NsaToken,
+            configureRequest: httpRequest => httpRequest.Headers.Add("x-platform", _envInfo.Platform.ToString()));
 
-    public async Task<FriendListResult> GetFriends(FriendList request, Session session)
-    {
-        try
-        {
-            var responseJson = await SendEncryptedRequest
-            (
-                request.URL,
-                request.NsaToken,
-                request.BuildRequest(),
-                session
-            );
+    public Task<ShowSelfResponse> GetSelf(ShowSelf request, Session session) =>
+        SendEncryptedAsync<ShowSelfResponse, NetworkExceptions.SelfGetFailure>(
+            request, session, nameof(GetSelf), bearerToken: request.NsaToken);
 
-            var result = request.ParseResponse(responseJson, out ApiStatus statusCode);
-            if (statusCode != ApiStatus.OK)
-            {
-                _logger.LogError("/Friend/List returned a non-success status code! {Json}", responseJson);
-                throw new NetworkExceptions.FriendGetFailure();
-            }
+    public Task<List<PlayLogShowResponse>> GetPlayLog(PlayLogShow request, Session session) =>
+        SendEncryptedAsync<List<PlayLogShowResponse>, NetworkExceptions.PlayLogShowGetFailure>(
+            request, session, nameof(GetPlayLog), bearerToken: request.NsaToken);
 
-            if (result == null)
-            {
-                _logger.LogWarning("Failed to parse the response from /Friend/List! {Json}", responseJson);
-                throw new NetworkExceptions.FriendGetFailure();
-            }
-
-            return result;
-        }
-        catch (NetworkExceptions.FriendGetFailure)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get Friends!");
-            throw new NetworkExceptions.FriendGetFailure();
-        }
-    }
-
-    public async Task<ShowSelfResponse> GetSelf(ShowSelf request, Session session)
-    {
-        try
-        {
-            var responseJson = await SendEncryptedRequest
-            (
-                request.URL,
-                request.NsaToken,
-                request.BuildRequest(),
-                session
-            );
-
-            var result = request.ParseResponse(responseJson, out ApiStatus statusCode);
-            if (statusCode != ApiStatus.OK)
-            {
-                _logger.LogError("/User/ShowSelf returned a non-success status code! {Json}", responseJson);
-                throw new NetworkExceptions.SelfGetFailure();
-            }
-
-            if (result == null)
-            {
-                _logger.LogWarning("Failed to parse the response from /User/ShowSelf! {Json}", responseJson);
-                throw new NetworkExceptions.SelfGetFailure();
-            }
-
-            return result;
-        }
-        catch (NetworkExceptions.SelfGetFailure)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get Self!");
-            throw new NetworkExceptions.SelfGetFailure();
-        }
-    }
-
-    public async Task<List<PlayLogShowResponse>> GetPlayLog(PlayLogShow request, Session session)
-    {
-        try
-        {
-            var responseJson = await SendEncryptedRequest
-            (
-                request.URL,
-                request.NsaToken,
-                request.BuildRequest(),
-                session
-            );
-
-            var result = request.ParseResponse(responseJson, out ApiStatus statusCode);
-            if (statusCode != ApiStatus.OK)
-            {
-                _logger.LogError("/User/PlayLog/Show returned a non-success status code! {Json}", responseJson);
-                throw new NetworkExceptions.PlayLogShowGetFailure();
-            }
-
-            if (result == null)
-            {
-                _logger.LogWarning("Failed to parse the response from /User/PlayLog/Show! {Json}", responseJson);
-                throw new NetworkExceptions.PlayLogShowGetFailure();
-            }
-
-            return result;
-        }
-        catch (NetworkExceptions.PlayLogShowGetFailure)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get Self!");
-            throw new NetworkExceptions.PlayLogShowGetFailure();
-        }
-    }
+    #endregion Encrypted Endpoints
 
 
-    public async Task<WebServiceTokenResponse> GetWebServiceToken(WebServiceToken request, Session session)
-    {
-        try
-        {
-            var textBody = request.BuildRequest();
-            var cipherBody = await session.EncryptRequest(request.URL, request.AccountLoginToken, textBody);
-
-            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, request.URL)
-            {
-                Content = new ByteArrayContent(cipherBody)
-            };
-
-            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.AccountLoginToken);
-            httpRequest.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-
-            httpRequest.Headers.Add("x-platform", "Android");
-            httpRequest.Headers.Add("x-productversion", _sb.Version.ToString());
-
-            var response = await _appClient.SendAsync(httpRequest);
-
-            response.EnsureSuccessStatusCode();
-
-            var responseBytes = await response.Content.ReadAsByteArrayAsync();
-            var responseJson = await session.DecryptResponse(responseBytes);
-
-            var result = request.ParseResponse(responseJson, out ApiStatus statusCode);
-            if (statusCode != ApiStatus.OK)
-            {
-                _logger.LogError("v4/Game/GetWebServiceToken returned a non-success status code! {Json}", responseJson);
-                throw new NetworkExceptions.GameWebTokenGetFailure();
-            }
-
-            if (result == null)
-            {
-                _logger.LogWarning("Failed to parse the response from v4/Game/GetWebServiceToken! {Json}", responseJson);
-                throw new NetworkExceptions.GameWebTokenGetFailure();
-            }
-
-            return result;
-        }
-        catch (NetworkExceptions.GameWebTokenGetFailure)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get GameWeb Token.");
-            throw new NetworkExceptions.GameWebTokenGetFailure();
-        }
-    }
-
-    public async Task<BulletTokenResponse> GetBulletToken(BulletToken request)
-    {
-        try
-        {
-            var httpRequest = new HttpRequestMessage(HttpMethod.Post, request.URL);
-            httpRequest.Headers.TryAddWithoutValidation("x-app-ver", _sb.Version.ToString());
-            httpRequest.Headers.TryAddWithoutValidation("x-gamewebtoken", request.GameWebToken);
-            httpRequest.Headers.TryAddWithoutValidation("accept-language", "en-US");
-            httpRequest.Headers.TryAddWithoutValidation("content-type", "application/json");
-
-            var result = await _appClient.SendAsync(httpRequest);
-
-            result.EnsureSuccessStatusCode();
-
-            var jsonResult = await result.Content.ReadAsStringAsync();
-
-            return JsonSerializer.Deserialize<BulletTokenResponse>(jsonResult)!;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to get Bullet Token!");
-            throw new NetworkExceptions.BulletTokenGetFailure();
-        }
-    }
-
+    #region Remote Resource
 
     public async Task<RemoteResource> GetRemoteResourceStream(string url)
     {
+        HttpResponseMessage? response = null;
         try
         {
-            var response = await _appClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-
+            using var request = CreateRequest(_http2Client, HttpMethod.Get, url, _envInfo.AppUserAgent);
+            response = await _http2Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
             response.EnsureSuccessStatusCode();
 
             var stream = await response.Content.ReadAsStreamAsync();
-
             return new RemoteResource(response, stream);
         }
         catch
         {
+            response?.Dispose();
             throw new NetworkExceptions.RemoteResourceGetFailure();
         }
     }
 
-    private async Task<string> SendEncryptedRequest(string url, string nsaToken, string textBody, Session session)
+    public sealed class RemoteResource(HttpResponseMessage response, Stream stream) : IDisposable
     {
-        var cipherBody = await session.EncryptRequest(url, nsaToken, textBody);
+        public Stream Stream { get; } = stream;
+        private readonly HttpResponseMessage _response = response;
 
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url)
+        public void Dispose()
         {
-            Content = new ByteArrayContent(cipherBody)
+            Stream.Dispose();
+            _response.Dispose();
+        }
+    }
+
+    #endregion Remote Resource
+
+
+    private async Task<TResponse> SendJsonAsync<TResponse, TFailure>(
+        HttpClient client,
+        HttpMethod method,
+        IRequestBase request,
+        string operation,
+        string userAgent,
+        Func<HttpContent>? buildContent = null,
+        Action<HttpRequestHeaders>? configureHeaders = null)
+        where TFailure : Exception, new()
+    {
+        try
+        {
+            using var httpRequest = CreateRequest(client, method, request.URL, userAgent);
+            httpRequest.Content = buildContent?.Invoke();
+            configureHeaders?.Invoke(httpRequest.Headers);
+
+            using var response = await client.SendAsync(httpRequest);
+            response.EnsureSuccessStatusCode();
+
+            var responseJson = await response.Content.ReadAsStringAsync();
+            return JsonSerializer.Deserialize<TResponse>(responseJson)!;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Nintendo request {Operation} failed.", operation);
+            throw new TFailure();
+        }
+    }
+
+    private async Task<TResponse> SendEncryptedAsync<TResponse, TFailure>(
+        ManualBase<TResponse> request,
+        Session session,
+        string operation,
+        string? bearerToken = null,
+        Action<HttpRequestMessage>? configureRequest = null)
+        where TFailure : Exception, new()
+    {
+        try
+        {
+            var url = request.URL;
+            var cipherBody = await session.EncryptRequest(url, bearerToken ?? string.Empty, request.BuildRequest());
+
+            using var httpRequest = CreateRequest(_http2Client, HttpMethod.Post, url, _envInfo.AppUserAgent);
+            httpRequest.Content = new ByteArrayContent(cipherBody);
+            httpRequest.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+
+            if (bearerToken is not null)
+            {
+                httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+            }
+
+            configureRequest?.Invoke(httpRequest);
+
+            using var response = await _http2Client.SendAsync(httpRequest);
+            response.EnsureSuccessStatusCode();
+
+            var responseBytes = await response.Content.ReadAsByteArrayAsync();
+            var responseJson = await session.DecryptResponse(responseBytes);
+            var result = request.ParseResponse(responseJson, out ApiStatus statusCode);
+
+            if (statusCode != ApiStatus.OK)
+            {
+                _logger.LogError("Nintendo request {Operation} returned status {Status}.", operation, statusCode);
+                throw new TFailure();
+            }
+
+            if (result is null)
+            {
+                _logger.LogWarning("Nintendo request {Operation} returned no result.", operation);
+                throw new TFailure();
+            }
+
+            return result;
+        }
+        catch (Exception ex) when (ex is not TFailure)
+        {
+            _logger.LogWarning(ex, "Nintendo request {Operation} failed.", operation);
+            throw new TFailure();
+        }
+    }
+
+    private static HttpContent CreateEmptyJsonContent() => new ByteArrayContent([])
+    {
+        // .NET won't allow a Content-Type on a GET request by default, so add it manually.
+        Headers = { ContentType = new MediaTypeHeaderValue("application/json") }
+    };
+
+    private static void AcceptJson(HttpRequestHeaders headers)
+    {
+        headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+    }
+
+    private static HttpRequestMessage CreateRequest(HttpClient client, HttpMethod method, string url, string userAgent)
+    {
+        var request = new HttpRequestMessage(method, url)
+        {
+            Version = client.DefaultRequestVersion,
+            VersionPolicy = client.DefaultVersionPolicy
         };
 
-        httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", nsaToken);
-        httpRequest.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-
-        using var response = await _appClient.SendAsync(httpRequest);
-
-        response.EnsureSuccessStatusCode();
-
-        var responseBytes = await response.Content.ReadAsByteArrayAsync();
-
-        return await session.DecryptResponse(responseBytes);
-    }
-}
-
-public sealed class RemoteResource(HttpResponseMessage response, Stream stream) : IDisposable
-{
-    public Stream Stream { get; } = stream;
-    private readonly HttpResponseMessage _response = response;
-
-    public void Dispose()
-    {
-        Stream.Dispose();
-        _response.Dispose();
+        // The native app user agent has no space before its platform comment, so add it manually.
+        request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
+        
+        return request;
     }
 }

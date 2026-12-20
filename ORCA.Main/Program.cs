@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NetCord;
 using NetCord.Hosting.Gateway;
@@ -8,9 +9,21 @@ using NetCord.Services.ApplicationCommands;
 using ORCA.Main.Bosses;
 using ORCA.Main.Exceptions;
 using ORCA.Main.Extensions;
+using ORCA.Main.Models;
 using System.Net;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+// Configure Application Preferences
+var orcaConfig = builder.Configuration.GetRequiredSection("ORCA");
+var envInfo = orcaConfig.GetRequiredSection("NintendoApp").Get<EnvInfo>()
+    ?? throw new InvalidOperationException("Configuration 'ORCA:NintendoApp' is required.");
+
+static void ConfigureNintendoHandler(SocketsHttpHandler handler, IServiceProvider _)
+{
+    handler.UseCookies = false;
+    handler.AutomaticDecompression = DecompressionMethods.GZip;
+}
 
 // Add Middleware
 builder.Services
@@ -23,27 +36,17 @@ builder.Services
         });
 
 // Configure HTTP Clients
-builder.Services.AddHttpClient("WebClient", client =>
-{
-    client.DefaultRequestHeaders.Add("User-Agent", builder.Configuration["ORCA:WebUserAgent"]);
-    client.DefaultRequestHeaders.Add("Accept", "application/json");
-    client.DefaultRequestVersion = HttpVersion.Version11;
-}).RemoveAllLoggers();
+builder.Services.AddHttpClient(NetworkingBoss.Http1ClientName, client => client.DefaultRequestVersion = HttpVersion.Version11)
+    .UseSocketsHttpHandler(ConfigureNintendoHandler)
+    .RemoveAllLoggers();
 
-builder.Services.AddHttpClient("ApiClient", client =>
-{
-    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "NASDKAPI; Android");
-    client.DefaultRequestHeaders.Add("Accept", "application/json");
-    client.DefaultRequestVersion = HttpVersion.Version11;
-}).RemoveAllLoggers();
-
-builder.Services.AddHttpClient("AppClient", client =>
-{
-    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", builder.Configuration["ORCA:AppUserAgent"]);
-    client.DefaultRequestVersion = HttpVersion.Version20;
-}).RemoveAllLoggers();
+builder.Services.AddHttpClient(NetworkingBoss.Http2ClientName, client => client.DefaultRequestVersion = HttpVersion.Version20)
+    .UseSocketsHttpHandler(ConfigureNintendoHandler)
+    .RemoveAllLoggers();
 
 // Add DI Services
+builder.Services.AddSingleton(envInfo);
+
 builder.Services.AddSingleton<DatabaseBoss>();
 builder.Services.AddSingleton<NetworkingBoss>();
 builder.Services.AddSingleton<SessionBoss>();

@@ -1,13 +1,14 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 using NSA.Security.Core;
 using NSA.Security.Core.Attestation.Constants;
+using ORCA.Main.Models;
 
 namespace ORCA.Main.Bosses;
 
-public class SessionBoss(IMemoryCache cache)
+public class SessionBoss(IMemoryCache cache, EnvInfo appProfile)
 {
-    public Version Version { get; } = new(3, 7, 0);
-    public GenPlatform Platform { get; } = GenPlatform.Android;
+    public Version Version { get; } = appProfile.Version;
+    public GenPlatform Platform { get; } = appProfile.Platform;
 
     private readonly IMemoryCache _sCache = cache;
     private readonly Lock _sGenerationLock = new();
