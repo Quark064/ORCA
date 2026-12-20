@@ -108,6 +108,8 @@ public class NetworkingBoss(
                 httpRequest.Headers.TryAddWithoutValidation("x-gamewebtoken", request.GameWebToken);
                 httpRequest.Headers.TryAddWithoutValidation("accept-language", "en-US");
                 httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
+
+
             }
         );
 
@@ -135,7 +137,8 @@ public class NetworkingBoss(
         (
             request,
             session,
-            nameof(GetWebServiceToken), bearerToken: request.AccountLoginToken,
+            nameof(GetWebServiceToken),
+            bearerToken: request.AccountLoginToken,
             configureRequest: (httpRequest) =>
             {
                 httpRequest.Headers.Add("x-platform", _envInfo.Platform.ToString());

@@ -7,20 +7,21 @@ using NSA.Network.Core.Accounts.v2;
 using ORCA.Main.Bosses;
 using ORCA.Main.Exceptions;
 using ORCA.Main.Extensions;
+using ORCA.Main.Models;
 using System.Web;
 
 namespace ORCA.Main.Modules;
 
 [SlashCommand("account", "Manage or link a Nintendo Account.")]
 public class AccountModule(
-    AccountLinkBoss links,
-    AccountTokenBoss tokens,
+    DiscordLinkBoss links,
+    TokenBoss tokens,
     NetworkingBoss nw,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
-    private readonly AccountLinkBoss _links = links;
-    private readonly AccountTokenBoss _tokens = tokens;
+    private readonly DiscordLinkBoss _lk = links;
+    private readonly TokenBoss _tk = tokens;
     private readonly NetworkingBoss _nw = nw;
 
     private readonly ILogger _logger = logger;
@@ -33,7 +34,7 @@ public class AccountModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
 
-        var signInUrl = await _links.GenerateLinkURL(userId, dmChannel);
+        var signInUrl = await _lk.GenerateLinkURL(userId, dmChannel);
 
         var response = new EmbedProperties
         {
@@ -49,7 +50,7 @@ public class AccountModule(
         };
         var loginMsg = await dmChannel.SendMessageAsync(new MessageProperties { Embeds = [response] });
 
-        _links.SaveLoginMessageId(userId, loginMsg.Id);
+        _lk.SaveLoginMessageId(userId, loginMsg.Id);
 
         await Context.Interaction.SendReplyDeferredAsync("Sent a login link to your DMs.", true);
     }
@@ -83,7 +84,7 @@ public class AccountModule(
             throw new AccountExceptions.InvalidUrl();
         }
 
-        var verifier = _links.GetLoginVerifier(userId);
+        var verifier = _lk.GetLoginVerifier(userId);
 
         // Get a Session Token from Nintendo.
         var request = new ApiSessionToken
@@ -102,7 +103,12 @@ public class AccountModule(
         ]);
         await dmChannel.SendMessageAsync(new MessageProperties { Content =  disclaimer });
 
-        await _links.SaveLinkAsync(userId, dmChannel, sessionTokenResult.SessionToken);
+        var store = new DMStore
+        {
+            SessionToken = sessionTokenResult.SessionToken
+        };
+
+        await _lk.SaveLinkAsync(userId, dmChannel, store);
 
         _logger.LogInformation("User {UserID} has linked a Nintendo Account.", userId);
         await Context.Interaction.SendReplyDeferredAsync("Successfully logged in.", true);
@@ -115,7 +121,7 @@ public class AccountModule(
 
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
-        var tokens = await _tokens.ValidateSessionTokenAsync(userId, dmChannel);
+        var tokens = await _tk.ValidateSessionTokenAsync(userId, dmChannel);
 
         // Exchange for Api Tokens with Nintendo.
         var apiRequest = new ApiToken
@@ -168,13 +174,13 @@ public class AccountModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
 
-        if (!_links.HasLink(userId))
+        if (!_lk.HasLink(userId))
         {
             await Context.Interaction.SendReplyDeferredAsync("Cannot unlink. There is no account linked to this profile.", true);
             return;
         }
 
-        await _links.DeleteLinkAsync(userId, dmChannel);
+        await _lk.DeleteLinkAsync(userId, dmChannel);
 
         _logger.LogInformation("User {UserID} has unlinked their Nintendo Account.", userId);
         await Context.Interaction.SendReplyDeferredAsync("Successfully unlinked your Nintendo Account.", true);

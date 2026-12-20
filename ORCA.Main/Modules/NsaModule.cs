@@ -11,13 +11,13 @@ namespace ORCA.Main.Modules;
 
 [SlashCommand("nsa", "Use features of the Nintendo Switch App [NSA].")]
 public class NsaModule(
-    AccountTokenBoss tokens,
+    TokenBoss tokens,
     NetworkingBoss nw,
     SessionBoss sb,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
-    private readonly AccountTokenBoss _tokens = tokens;
+    private readonly TokenBoss _tk = tokens;
     private readonly NetworkingBoss _nw = nw;
     private readonly SessionBoss _sb = sb;
 
@@ -32,7 +32,7 @@ public class NsaModule(
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
 
-        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var selfRequest = new ShowSelf
         {
@@ -81,7 +81,7 @@ public class NsaModule(
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
 
-        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var mediaRequest = new MediaList
         {
@@ -124,7 +124,7 @@ public class NsaModule(
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
 
-        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var friendRequest = new FriendList
         {
@@ -172,7 +172,7 @@ public class NsaModule(
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
 
-        var okNsa = await _tokens.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
 
         var selfRequest = new ShowSelf
         {

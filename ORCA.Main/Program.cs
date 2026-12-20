@@ -50,8 +50,8 @@ builder.Services.AddSingleton(envInfo);
 builder.Services.AddSingleton<DatabaseBoss>();
 builder.Services.AddSingleton<NetworkingBoss>();
 builder.Services.AddSingleton<SessionBoss>();
-builder.Services.AddSingleton<AccountLinkBoss>();
-builder.Services.AddSingleton<AccountTokenBoss>();
+builder.Services.AddSingleton<DiscordLinkBoss>();
+builder.Services.AddSingleton<TokenBoss>();
 
 var host = builder.Build();
 host.AddModules(typeof(Program).Assembly);

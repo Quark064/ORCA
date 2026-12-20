@@ -10,48 +10,48 @@ using ORCA.Main.Util;
 
 namespace ORCA.Main.Bosses;
 
-public class AccountTokenBoss(AccountLinkBoss links, NetworkingBoss nw)
+public class TokenBoss(DiscordLinkBoss links, NetworkingBoss nw)
 {
-    private readonly AccountLinkBoss _links = links;
+    private readonly DiscordLinkBoss _lk = links;
     private readonly NetworkingBoss _nw = nw;
 
-    public async Task<DMTokens> ValidateSessionTokenAsync(ulong userId, DMChannel dmChannel)
+    public async Task<DMStore> ValidateSessionTokenAsync(ulong userId, DMChannel dmChannel)
     {
-        var tokens = await _links.LoadTokensAsync(userId, dmChannel);
+        var tokens = await _lk.GetStoreAsync(userId, dmChannel);
 
         if (string.IsNullOrEmpty(tokens.SessionToken))
         {
-            await _links.DeleteLinkAsync(userId, dmChannel);
+            await _lk.DeleteLinkAsync(userId, dmChannel);
             throw new AccountExceptions.SessionTokenMissing();
         }
 
         if (JwtUtil.IsTokenExpired(tokens.SessionToken))
         {
-            await _links.DeleteLinkAsync(userId, dmChannel);
+            await _lk.DeleteLinkAsync(userId, dmChannel);
             throw new AccountExceptions.SessionTokenExpired();
         }
 
         return tokens;
     }
 
-    public async Task<DMTokens> ValidateNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    public async Task<DMStore> ValidateNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
     {
         var tokens = await EnsureNsaTokenAsync(userId, dmChannel, session);
-        await _links.SaveTokensAsync(dmChannel, tokens);
+        await _lk.SetStoreAsync(dmChannel, tokens);
 
         return tokens;
     }
 
-    public async Task<DMTokens> ValidateBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    public async Task<DMStore> ValidateBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
     {
         var tokens = await EnsureBulletTokenAsync(userId, dmChannel, session);
-        await _links.SaveTokensAsync(dmChannel, tokens);
+        await _lk.SetStoreAsync(dmChannel, tokens);
 
         return tokens;
     }
 
 
-    private async Task<DMTokens> EnsureNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    private async Task<DMStore> EnsureNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
     {
         var tokens = await ValidateSessionTokenAsync(userId, dmChannel);
 
@@ -63,7 +63,7 @@ public class AccountTokenBoss(AccountLinkBoss links, NetworkingBoss nw)
         return tokens;
     }
 
-    private async Task<DMTokens> EnsureBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    private async Task<DMStore> EnsureBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
     {
         var tokens = await EnsureNsaTokenAsync(userId, dmChannel, session);
 
@@ -77,7 +77,7 @@ public class AccountTokenBoss(AccountLinkBoss links, NetworkingBoss nw)
     }
 
 
-    private async Task RefreshNsaTokenAsync(DMTokens tokens, Session session)
+    private async Task RefreshNsaTokenAsync(DMStore tokens, Session session)
     {
         var apiRequest = new ApiToken
         {
@@ -98,7 +98,7 @@ public class AccountTokenBoss(AccountLinkBoss links, NetworkingBoss nw)
         tokens.NsaToken = nsaResult.WebApiServerCredential.NsaToken;
     }
 
-    private async Task RefreshBulletTokenAsync(DMTokens tokens, Session session)
+    private async Task RefreshBulletTokenAsync(DMStore tokens, Session session)
     {
         var requestId = Guid.NewGuid();
         var wsTokenRequest = new WebServiceToken

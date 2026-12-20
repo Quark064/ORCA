@@ -6,7 +6,7 @@ public sealed class DatabaseBoss : IDisposable
 {
     public readonly IZoneTree<ulong, ulong> LoginMessageDB;
     public readonly IZoneTree<ulong, string> AuthVerifierDB;
-    public readonly IZoneTree<ulong, ulong> TokenDB;
+    public readonly IZoneTree<ulong, ulong> StorageDB;
     public readonly IZoneTree<ulong, Memory<byte>> KeyDB;
 
     public DatabaseBoss()
@@ -19,7 +19,7 @@ public sealed class DatabaseBoss : IDisposable
             .SetDataDirectory("data/authVerifier")
             .OpenOrCreate();
 
-        TokenDB = new ZoneTreeFactory<ulong, ulong>()
+        StorageDB = new ZoneTreeFactory<ulong, ulong>()
             .SetDataDirectory("data/token")
             .OpenOrCreate();
 
@@ -32,7 +32,7 @@ public sealed class DatabaseBoss : IDisposable
     {
         LoginMessageDB.Dispose();
         AuthVerifierDB.Dispose();
-        TokenDB.Dispose();
+        StorageDB.Dispose();
         KeyDB.Dispose();
     }
 }

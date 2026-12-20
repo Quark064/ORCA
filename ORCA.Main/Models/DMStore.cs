@@ -2,7 +2,7 @@
 
 namespace ORCA.Main.Models;
 
-public class DMTokens
+public class DMStore
 {
     [JsonPropertyName("s")]
     public string? SessionToken { get; set; }
@@ -13,8 +13,15 @@ public class DMTokens
     [JsonPropertyName("b")]
     public string? BulletToken { get; set; }
 
-    [JsonPropertyName("bExpiresAt")]
+
+    [JsonPropertyName("bExp")]
     public long BulletTokenExpirationTimestamp { get; set; }
+
+    [JsonPropertyName("bExp")]
+    public string Country { get; set; } = "US";
+
+    [JsonPropertyName("bExp")]
+    public string Language { get; set; } = "en-US";
 
 
     [JsonIgnore]
