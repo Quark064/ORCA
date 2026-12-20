@@ -1,16 +1,16 @@
 ﻿using NSA.Network.Core.Common.Interfaces;
-using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Accounts.Connect.v1;
 
-public class ApiToken : IContentBase
+public class ApiToken : IRequestBase
 {
     public required string SessionToken;
 
     public string URL => "https://accounts.nintendo.com/connect/1.0.0/api/token";
 
-    public HttpContent BuildRequest()
+    public string BuildJsonBody()
     {
         var request = new ApiTokenRequest
         {
@@ -19,7 +19,7 @@ public class ApiToken : IContentBase
             GrantType = "urn:ietf:params:oauth:grant-type:jwt-bearer-session-token"
         };
 
-        return JsonContent.Create(request);
+        return JsonSerializer.Serialize(request, JsonSerializerOptions.Web);
     }
 }
 

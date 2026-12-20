@@ -3,23 +3,21 @@ using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Accounts.Connect.v1;
 
-public class ApiSessionToken : IContentBase
+public class ApiSessionToken : IRequestBase
 {
     public required string SessionTokenCode;
     public required string SessionTokenCodeVerifier;
 
     public string URL => "https://accounts.nintendo.com/connect/1.0.0/api/session_token";
 
-    public HttpContent BuildRequest()
+    public IReadOnlyDictionary<string, string> BuildFormFields()
     {
-        var formData = new Dictionary<string, string>
+        return new Dictionary<string, string>
         {
             { "client_id", "71b963c1b7b6d119" },
             { "session_token_code", SessionTokenCode },
             { "session_token_code_verifier", SessionTokenCodeVerifier }
         };
-
-        return new FormUrlEncodedContent(formData);
     }
 }
 
