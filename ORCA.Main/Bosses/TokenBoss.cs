@@ -15,7 +15,46 @@ public class TokenBoss(DiscordLinkBoss links, NetworkingBoss nw)
     private readonly DiscordLinkBoss _lk = links;
     private readonly NetworkingBoss _nw = nw;
 
-    public async Task<DMStore> ValidateSessionTokenAsync(ulong userId, DMChannel dmChannel)
+    public async Task<string> ExchangeSessionCode(ulong userId, string tokenCode)
+    {
+        var verifier = _lk.GetLoginVerifier(userId);
+
+        // Get a Session Token from Nintendo.
+        var request = new ApiSessionToken
+        {
+            SessionTokenCode = tokenCode,
+            SessionTokenCodeVerifier = verifier
+        };
+        var sessionTokenResult = await _nw.GetSessionToken(request);
+
+        return sessionTokenResult.SessionToken!;
+    }
+
+    public async Task<string> GetSessionToken(ulong userId, DMChannel dmChannel)
+    {
+        var tokens = await EnsureSessionTokenAsync(userId, dmChannel);
+
+        return tokens.SessionToken!;
+    }
+
+    public async Task<string> GetNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    {
+        var tokens = await EnsureNsaTokenAsync(userId, dmChannel, session);
+        await _lk.SetStoreAsync(dmChannel, tokens);
+
+        return tokens.NsaToken!;
+    }
+
+    public async Task<string> GetBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    {
+        var tokens = await EnsureBulletTokenAsync(userId, dmChannel, session);
+        await _lk.SetStoreAsync(dmChannel, tokens);
+
+        return tokens.BulletToken!;
+    }
+
+
+    private async Task<DMStore> EnsureSessionTokenAsync(ulong userId, DMChannel dmChannel)
     {
         var tokens = await _lk.GetStoreAsync(userId, dmChannel);
 
@@ -34,26 +73,9 @@ public class TokenBoss(DiscordLinkBoss links, NetworkingBoss nw)
         return tokens;
     }
 
-    public async Task<DMStore> ValidateNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
-    {
-        var tokens = await EnsureNsaTokenAsync(userId, dmChannel, session);
-        await _lk.SetStoreAsync(dmChannel, tokens);
-
-        return tokens;
-    }
-
-    public async Task<DMStore> ValidateBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
-    {
-        var tokens = await EnsureBulletTokenAsync(userId, dmChannel, session);
-        await _lk.SetStoreAsync(dmChannel, tokens);
-
-        return tokens;
-    }
-
-
     private async Task<DMStore> EnsureNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
     {
-        var tokens = await ValidateSessionTokenAsync(userId, dmChannel);
+        var tokens = await EnsureSessionTokenAsync(userId, dmChannel);
 
         if (string.IsNullOrEmpty(tokens.NsaToken) || JwtUtil.IsTokenExpired(tokens.NsaToken))
         {

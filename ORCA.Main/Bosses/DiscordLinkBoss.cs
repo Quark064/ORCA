@@ -44,7 +44,7 @@ public class DiscordLinkBoss(DatabaseBoss db)
     }
 
 
-    public async Task SaveLinkAsync(ulong userId, DMChannel dmChannel, DMStore store)
+    public async Task SaveLinkAsync(ulong userId, DMChannel dmChannel, string sessionToken)
     {
         await DeleteLoginMessageAsync(userId, dmChannel);
 
@@ -56,8 +56,16 @@ public class DiscordLinkBoss(DatabaseBoss db)
         var aesKey = RandomNumberGenerator.GetBytes(32);
         _db.KeyDB.Upsert(userId, aesKey);
 
-        store.MessageId = tokenMsg.Id;
-        store.AesKey = aesKey;
+        var store = new DMStore()
+        {
+            Meta = new DMStoreMetadata()
+            {
+                MessageId = tokenMsg.Id,
+                AesKey = aesKey,
+            },
+
+            SessionToken = sessionToken
+        };
 
         await SetStoreAsync(dmChannel, store);
     }
@@ -98,20 +106,20 @@ public class DiscordLinkBoss(DatabaseBoss db)
         var tokens = CipherUtil.Decrypt(tokenMsg.Content, aesKey.ToArray());
         var result = JsonSerializer.Deserialize<DMStore>(tokens)!;
 
-        result.MessageId = tokenMsgId;
-        result.AesKey = aesKey;
+        result.Meta.MessageId = tokenMsgId;
+        result.Meta.AesKey = aesKey;
 
         return result;
     }
 
     public async Task SetStoreAsync(DMChannel dmChannel, DMStore store)
     {
-        var tokenMsg = await dmChannel.GetMessageAsync(store.MessageId);
+        var tokenMsg = await dmChannel.GetMessageAsync(store.Meta.MessageId);
 
         var tokenB64 = CipherUtil.Encrypt
         (
             JsonSerializer.Serialize(store),
-            store.AesKey.ToArray()
+            store.Meta.AesKey.ToArray()
         );
 
         await tokenMsg.ModifyAsync(options =>

@@ -28,7 +28,7 @@ public class Splatoon3Module(
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
 
-        await _tokens.ValidateBulletTokenAsync(userId, dmChannel, session);
+        await _tokens.GetBulletTokenAsync(userId, dmChannel, session);
 
         await Context.Interaction.SendReplyDeferredAsync("Okay");
     }

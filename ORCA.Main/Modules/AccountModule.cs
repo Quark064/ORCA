@@ -84,15 +84,8 @@ public class AccountModule(
             throw new AccountExceptions.InvalidUrl();
         }
 
-        var verifier = _lk.GetLoginVerifier(userId);
-
-        // Get a Session Token from Nintendo.
-        var request = new ApiSessionToken
-        {
-            SessionTokenCode = sessionTokenCode,
-            SessionTokenCodeVerifier = verifier
-        };
-        var sessionTokenResult = await _nw.GetSessionToken(request);
+        var sessionToken = await _tk.ExchangeSessionCode(userId, sessionTokenCode);
+        await _lk.SaveLinkAsync(userId, dmChannel, sessionToken);
 
         var disclaimer = string.Join("\n",
         [
@@ -102,13 +95,6 @@ public class AccountModule(
             "Alternatively, this message can be deleted anytime with the `/account logout` command."
         ]);
         await dmChannel.SendMessageAsync(new MessageProperties { Content =  disclaimer });
-
-        var store = new DMStore
-        {
-            SessionToken = sessionTokenResult.SessionToken
-        };
-
-        await _lk.SaveLinkAsync(userId, dmChannel, store);
 
         _logger.LogInformation("User {UserID} has linked a Nintendo Account.", userId);
         await Context.Interaction.SendReplyDeferredAsync("Successfully logged in.", true);
@@ -121,12 +107,12 @@ public class AccountModule(
 
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
-        var tokens = await _tk.ValidateSessionTokenAsync(userId, dmChannel);
+        var sessionToken = await _tk.GetSessionToken(userId, dmChannel);
 
         // Exchange for Api Tokens with Nintendo.
         var apiRequest = new ApiToken
         {
-            SessionToken = tokens.SessionToken!
+            SessionToken = sessionToken
         };
         var apiTokens = await _nw.GetApiTokens(apiRequest);
 

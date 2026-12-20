@@ -1,32 +1,26 @@
-﻿using System.Text.Json.Serialization;
+﻿using MessagePack;
 
 namespace ORCA.Main.Models;
 
 public class DMStore
 {
-    [JsonPropertyName("s")]
+    [Key(0)]
+    [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]
     public string? SessionToken { get; set; }
 
-    [JsonPropertyName("g")]
+    [Key(1)]
+    [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]
+    public string? IdToken { get; set; }
+
+    [Key(2)]
+    [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]
+    public string? AccessToken { get; set; }
+
+    [Key(3)]
+    [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]
     public string? NsaToken { get; set; }
 
-    [JsonPropertyName("b")]
+    [Key(4)]
+    [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]
     public string? BulletToken { get; set; }
-
-
-    [JsonPropertyName("bExp")]
-    public long BulletTokenExpirationTimestamp { get; set; }
-
-    [JsonPropertyName("bExp")]
-    public string Country { get; set; } = "US";
-
-    [JsonPropertyName("bExp")]
-    public string Language { get; set; } = "en-US";
-
-
-    [JsonIgnore]
-    public ulong MessageId { get; set; }
-
-    [JsonIgnore]
-    public Memory<byte> AesKey { get; set; }
 }

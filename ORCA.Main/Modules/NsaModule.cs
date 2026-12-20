@@ -31,13 +31,12 @@ public class NsaModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
-
-        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var nsaToken = await _tk.GetNsaTokenAsync(userId, dmChannel, session);
 
         var selfRequest = new ShowSelf
         {
-            NsaToken = okNsa.NsaToken!,
-            Id = JwtUtil.GetSubU64FromNsaToken(okNsa.NsaToken!)
+            NsaToken = nsaToken,
+            Id = JwtUtil.GetSubU64FromNsaToken(nsaToken)
         };
         var result = await _nw.GetSelf(selfRequest, session);
 
@@ -80,12 +79,11 @@ public class NsaModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
-
-        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var nsaToken = await _tk.GetNsaTokenAsync(userId, dmChannel, session);
 
         var mediaRequest = new MediaList
         {
-            NsaToken = okNsa.NsaToken!,
+            NsaToken = nsaToken,
         };
         var result = await _nw.GetMedia(mediaRequest, session);
 
@@ -123,12 +121,11 @@ public class NsaModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
-
-        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var nsaToken = await _tk.GetNsaTokenAsync(userId, dmChannel, session);
 
         var friendRequest = new FriendList
         {
-            NsaToken = okNsa.NsaToken!,
+            NsaToken = nsaToken,
         };
         var result = await _nw.GetFriends(friendRequest, session);
 
@@ -171,19 +168,18 @@ public class NsaModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
-
-        var okNsa = await _tk.ValidateNsaTokenAsync(userId, dmChannel, session);
+        var nsaToken = await _tk.GetNsaTokenAsync(userId, dmChannel, session);
 
         var selfRequest = new ShowSelf
         {
-            NsaToken = okNsa.NsaToken!,
-            Id = JwtUtil.GetSubU64FromNsaToken(okNsa.NsaToken!)
+            NsaToken = nsaToken,
+            Id = JwtUtil.GetSubU64FromNsaToken(nsaToken)
         };
         var selfResult = await _nw.GetSelf(selfRequest, session);
 
         var playLogRequest = new PlayLogShow
         {
-            NsaToken = okNsa.NsaToken!,
+            NsaToken = nsaToken,
             NsaId = selfResult.NsaId
         };
         var result = await _nw.GetPlayLog(playLogRequest, session);
