@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.Logging;
-using NetCord.Rest;
 using NetCord.Services.ApplicationCommands;
 using ORCA.Main.Bosses;
 using ORCA.Main.Extensions;

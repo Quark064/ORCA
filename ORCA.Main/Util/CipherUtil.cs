@@ -1,11 +1,12 @@
-﻿using System.Security.Cryptography;
-using System.Text;
+﻿using Kzrnm.Convert.Base32768;
+using System.IO.Compression;
+using System.Security.Cryptography;
 
 namespace ORCA.Main.Util;
 
 public static class CipherUtil
 {
-    public static string Encrypt(string plainText, byte[] key)
+    public static string Encrypt(ReadOnlySpan<byte> plainText, byte[] key)
     {
         using Aes aes = Aes.Create();
 
@@ -18,18 +19,18 @@ public static class CipherUtil
         ms.Write(aes.IV);
 
         using (var encryptor = aes.CreateEncryptor())
-        using (var cs = new CryptoStream(ms, encryptor, CryptoStreamMode.Write))
+        using (var cs = new CryptoStream(ms, encryptor, CryptoStreamMode.Write, leaveOpen: true))
+        using (var brotli = new BrotliStream(cs, CompressionLevel.Optimal))
         {
-            byte[] plaintext = Encoding.UTF8.GetBytes(plainText);
-            cs.Write(plaintext);
+            brotli.Write(plainText);
         }
 
-        return Convert.ToBase64String(ms.ToArray());
+        return Base32768.Encode(ms.GetBuffer().AsSpan(0, (int)ms.Length));
     }
 
-    public static string Decrypt(string cipherTextBase64, byte[] key)
+    public static byte[] Decrypt(string cipherText, byte[] key)
     {
-        byte[] data = Convert.FromBase64String(cipherTextBase64);
+        byte[] data = Base32768.Decode(cipherText);
 
         using Aes aes = Aes.Create();
 
@@ -42,8 +43,10 @@ public static class CipherUtil
 
         using var ms = new MemoryStream(data, 16, data.Length - 16);
         using var cs = new CryptoStream(ms, decryptor, CryptoStreamMode.Read);
-        using var sr = new StreamReader(cs, Encoding.UTF8);
+        using var brotli = new BrotliStream(cs, CompressionMode.Decompress);
+        using var plainText = new MemoryStream();
 
-        return sr.ReadToEnd();
+        brotli.CopyTo(plainText);
+        return plainText.ToArray();
     }
 }

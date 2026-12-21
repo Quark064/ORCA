@@ -14,12 +14,14 @@ public class NsaModule(
     TokenBoss tokens,
     NetworkingBoss nw,
     SessionBoss sb,
+    DatabaseBoss db,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
     private readonly TokenBoss _tk = tokens;
     private readonly NetworkingBoss _nw = nw;
     private readonly SessionBoss _sb = sb;
+    private readonly DatabaseBoss _db = db;
 
     private readonly ILogger _logger = logger;
 
@@ -168,19 +170,13 @@ public class NsaModule(
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
         var session = _sb.GetSession(userId);
+        var user = _db.GetUserInfo(userId);
         var nsaToken = await _tk.GetNsaTokenAsync(userId, dmChannel, session);
-
-        var selfRequest = new ShowSelf
-        {
-            NsaToken = nsaToken,
-            Id = JwtUtil.GetSubU64FromNsaToken(nsaToken)
-        };
-        var selfResult = await _nw.GetSelf(selfRequest, session);
 
         var playLogRequest = new PlayLogShow
         {
             NsaToken = nsaToken,
-            NsaId = selfResult.NsaId
+            NsaId = user.NsaId
         };
         var result = await _nw.GetPlayLog(playLogRequest, session);
 

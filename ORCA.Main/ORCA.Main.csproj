@@ -15,6 +15,7 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Base32768" Version="2.0.2" />
     <PackageReference Include="MessagePack" Version="4.1.1" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.11" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.11" />

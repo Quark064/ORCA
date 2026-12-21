@@ -1,3 +1,4 @@
+using MessagePack;
 using NetCord;
 using NetCord.Gateway;
 using NetCord.Rest;
@@ -7,7 +8,6 @@ using ORCA.Main.Extensions;
 using ORCA.Main.Models;
 using ORCA.Main.Util;
 using System.Security.Cryptography;
-using System.Text.Json;
 
 namespace ORCA.Main.Bosses;
 
@@ -15,12 +15,20 @@ public class DiscordLinkBoss(DatabaseBoss db)
 {
     private readonly DatabaseBoss _db = db;
 
-    public bool HasLink(ulong userId) => _db.StorageDB.TryGet(userId, out _);
+    public bool HasLink(ulong userId) => _db.HasUserInfo(userId);
 
+    public void SetLoginMessageId(ulong userId, ulong messageId)
+    {
+        _db.SetLoginMessageId(userId, messageId);
+    }
 
     public async Task<string> GenerateLinkURL(ulong userId, DMChannel dmChannel)
     {
-        await DeleteLoginMessageAsync(userId, dmChannel);
+        if (_db.GetLoginMessageId(userId) is ulong loginMessageId)
+        {
+            _db.DeleteLoginMessageId(userId);
+            await dmChannel.TryDeleteMessage(loginMessageId);
+        }
 
         if (HasLink(userId))
         {
@@ -28,118 +36,74 @@ public class DiscordLinkBoss(DatabaseBoss db)
         }
 
         var authPair = Authorize.GenerateLoginPair();
-        _db.AuthVerifierDB.Upsert(userId, authPair.Verifier);
+        _db.SetLoginVerifier(userId, authPair.Verifier);
 
         return authPair.URL;
     }
 
-    public string GetLoginVerifier(ulong userId)
-    {
-        if (!_db.AuthVerifierDB.TryGet(userId, out string verifier))
-        {
-            throw new AccountExceptions.AuthVerifierMissing();
-        }
-
-        return verifier;
-    }
-
-
     public async Task SaveLinkAsync(ulong userId, DMChannel dmChannel, string sessionToken)
     {
-        await DeleteLoginMessageAsync(userId, dmChannel);
-
-        var tokenMsg = await dmChannel.SendMessageAsync(new MessageProperties { Content = "TokenMessage" });
-
-        _db.StorageDB.Upsert(userId, tokenMsg.Id);
-        _db.AuthVerifierDB.ForceDelete(userId);
-
-        var aesKey = RandomNumberGenerator.GetBytes(32);
-        _db.KeyDB.Upsert(userId, aesKey);
-
-        var store = new DMStore()
+        if (_db.GetLoginMessageId(userId) is ulong loginMessageId)
         {
-            Meta = new DMStoreMetadata()
-            {
-                MessageId = tokenMsg.Id,
-                AesKey = aesKey,
-            },
+            _db.DeleteLoginMessageId(userId);
+            await dmChannel.TryDeleteMessage(loginMessageId);
+        }
 
-            SessionToken = sessionToken
+        var tokenMessageId = await CreateTokenMessageAsync(dmChannel);
+        var userInfo = new UserInfo
+        {
+            TokenMessageId = tokenMessageId,
+            AesKey = RandomNumberGenerator.GetBytes(32)
         };
 
-        await SetStoreAsync(dmChannel, store);
+        var store = new DMStore { SessionToken = sessionToken };
+        await SetStoreAsync(dmChannel, store, userInfo);
+
+        _db.SetUserInfo(userId, userInfo);
+        _db.DeleteLoginVerifier(userId);
     }
 
     public async Task DeleteLinkAsync(ulong userId, DMChannel dmChannel)
     {
-        if (_db.LoginMessageDB.TryGet(userId, out ulong loginMsgId))
+        var loginMessageId = _db.GetLoginMessageId(userId);
+        if (loginMessageId != null)
         {
-            await dmChannel.TryDeleteMessage(loginMsgId);
-            _db.LoginMessageDB.ForceDelete(userId);
+            _db.DeleteLoginMessageId(userId);
+            await dmChannel.TryDeleteMessage(loginMessageId.Value);
         }
 
-        if (_db.StorageDB.TryGet(userId, out ulong tokenMsgId))
-        {
-            await dmChannel.TryDeleteMessage(tokenMsgId);
-            _db.StorageDB.ForceDelete(userId);
-        }
+        var userInfo = _db.GetUserInfo(userId);
+        await dmChannel.TryDeleteMessage(userInfo.TokenMessageId);
 
-        _db.AuthVerifierDB.ForceDelete(userId);
-        _db.KeyDB.ForceDelete(userId);
+        _db.DeleteUserInfo(userId);
+        _db.DeleteLoginVerifier(userId);
     }
 
 
-    public async Task<DMStore> GetStoreAsync(ulong userId, DMChannel dmChannel)
+    public async Task<ulong> CreateTokenMessageAsync(DMChannel dmChannel)
     {
-        if (!_db.StorageDB.TryGet(userId, out ulong tokenMsgId))
-        {
-            throw new AccountExceptions.SessionTokenMissing();
-        }
+        var tokenMsg = await dmChannel.SendMessageAsync(new MessageProperties { Content = "TokenMessage" });
 
-        if (!_db.KeyDB.TryGet(userId, out Memory<byte> aesKey))
-        {
-            throw new AccountExceptions.AesKeyMissing();
-        }
-        
-        var tokenMsg = await dmChannel.GetMessageAsync(tokenMsgId);
-
-        var tokens = CipherUtil.Decrypt(tokenMsg.Content, aesKey.ToArray());
-        var result = JsonSerializer.Deserialize<DMStore>(tokens)!;
-
-        result.Meta.MessageId = tokenMsgId;
-        result.Meta.AesKey = aesKey;
-
-        return result;
+        return tokenMsg.Id;
     }
 
-    public async Task SetStoreAsync(DMChannel dmChannel, DMStore store)
+    public async Task<DMStore> GetStoreAsync(DMChannel dmChannel, UserInfo userInfo)
     {
-        var tokenMsg = await dmChannel.GetMessageAsync(store.Meta.MessageId);
+        var tokenMsg = await dmChannel.GetMessageAsync(userInfo.TokenMessageId);
+        var tokens = CipherUtil.Decrypt(tokenMsg.Content, userInfo.AesKey);
 
-        var tokenB64 = CipherUtil.Encrypt
-        (
-            JsonSerializer.Serialize(store),
-            store.Meta.AesKey.ToArray()
-        );
+        return MessagePackSerializer.Deserialize<DMStore>(tokens.AsSpan())!;
+    }
+
+    public async Task SetStoreAsync(DMChannel dmChannel, DMStore store, UserInfo userInfo)
+    {
+        var tokenMsg = await dmChannel.GetMessageAsync(userInfo.TokenMessageId);
+        var tokens = MessagePackSerializer.Serialize(store);
+        var encryptedTokens = CipherUtil.Encrypt(tokens, userInfo.AesKey);
 
         await tokenMsg.ModifyAsync(options =>
         {
-            options.Content = tokenB64;
+            options.Content = encryptedTokens;
         });
-    }
-
-
-    public void SaveLoginMessageId(ulong userId, ulong messageId)
-    {
-        _db.LoginMessageDB.Upsert(userId, messageId);
-    }
-
-    private async Task DeleteLoginMessageAsync(ulong userId, DMChannel dmChannel)
-    {
-        if (_db.LoginMessageDB.TryGet(userId, out ulong loginMsgId))
-        {
-            _db.LoginMessageDB.ForceDelete(userId);
-            await dmChannel.TryDeleteMessage(loginMsgId);
-        }
     }
 }

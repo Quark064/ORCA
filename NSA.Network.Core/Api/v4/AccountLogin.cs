@@ -61,8 +61,32 @@ internal class AccountLoginParameterData
 
 public class AccountLoginResult
 {
+    [JsonPropertyName("user")]
+    public AccountLoginUser User { get; set; } = new();
+
+    [JsonPropertyName("naUser")]
+    public AccountLoginNaUser NaUser { get; set; } = new();
+
     [JsonPropertyName("webApiServerCredential")]
     public WebApiServerCredential WebApiServerCredential { get; set; } = new();
+}
+
+public class AccountLoginUser
+{
+    [JsonPropertyName("id")]
+    public ulong Id { get; set; }
+
+    [JsonPropertyName("nsaId")]
+    public string NsaId { get; set; } = string.Empty;
+}
+
+public class AccountLoginNaUser
+{
+    [JsonPropertyName("country")]
+    public string Country { get; set; } = string.Empty;
+
+    [JsonPropertyName("language")]
+    public string Language { get; set; } = string.Empty;
 }
 
 public class WebApiServerCredential

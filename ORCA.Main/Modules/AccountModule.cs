@@ -2,12 +2,10 @@
 using NetCord;
 using NetCord.Rest;
 using NetCord.Services.ApplicationCommands;
-using NSA.Network.Core.Accounts.Connect.v1;
 using NSA.Network.Core.Accounts.v2;
 using ORCA.Main.Bosses;
 using ORCA.Main.Exceptions;
 using ORCA.Main.Extensions;
-using ORCA.Main.Models;
 using System.Web;
 
 namespace ORCA.Main.Modules;
@@ -50,7 +48,7 @@ public class AccountModule(
         };
         var loginMsg = await dmChannel.SendMessageAsync(new MessageProperties { Embeds = [response] });
 
-        _lk.SaveLoginMessageId(userId, loginMsg.Id);
+        _lk.SetLoginMessageId(userId, loginMsg.Id);
 
         await Context.Interaction.SendReplyDeferredAsync("Sent a login link to your DMs.", true);
     }
@@ -107,24 +105,12 @@ public class AccountModule(
 
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();
-        var sessionToken = await _tk.GetSessionToken(userId, dmChannel);
-
-        // Exchange for Api Tokens with Nintendo.
-        var apiRequest = new ApiToken
-        {
-            SessionToken = sessionToken
-        };
-        var apiTokens = await _nw.GetApiTokens(apiRequest);
-
-        if (string.IsNullOrEmpty(apiTokens.AccessToken))
-        {
-            throw new NetworkExceptions.ApiTokensGetFailure();
-        }
+        var accessToken = await _tk.GetAccessToken(userId, dmChannel);
 
         // Get User information from Nintendo.
         var userRequest = new UsersMe
         {
-            AccessToken = apiTokens.AccessToken
+            AccessToken = accessToken
         };
         var userInfo = await _nw.GetUsersMe(userRequest);
 

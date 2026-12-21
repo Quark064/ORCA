@@ -2,6 +2,7 @@
 
 namespace ORCA.Main.Models;
 
+[MessagePackObject]
 public class DMStore
 {
     [Key(0)]
@@ -21,6 +22,5 @@ public class DMStore
     public string? NsaToken { get; set; }
 
     [Key(4)]
-    [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]
     public string? BulletToken { get; set; }
 }
