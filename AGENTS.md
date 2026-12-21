@@ -2,7 +2,7 @@ ORCA is primarily a Discord bot designed for interacting with official Nintendo 
 
 The solution is broken into several sub-projects with the following responsibilities:
 
-- `NSA.Security.Core`: Handles attestation and encryption required for interacting with Nintendo APIs.
+- `NSA.Security.Core`: Translation layer between the emulated NSA app instance to handle attestation and encryption.
 - `NSA.Network.Core`: Contains outlines of specific requests made to Nintendo APIs. Each file contains a URL, along with request and response parsing models.
 - `NSA.Api`: An ASP.NET frontend for the `NSA.Security.Core` library. Allows clients to request encryption and attestation services via network requests.
 
