@@ -3,7 +3,7 @@ using MessagePack;
 namespace ORCA.Main.Models;
 
 [MessagePackObject]
-public sealed class UserInfo
+public sealed record UserInfo
 {
     [Key(0)]
     public required ulong TokenMessageId { get; init; }

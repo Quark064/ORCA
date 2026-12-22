@@ -7,7 +7,6 @@ using NSA.Security.Core.Attestation.Constants;
 using ORCA.Main.Exceptions;
 using ORCA.Main.Models;
 using ORCA.Main.Util;
-using static System.Collections.Specialized.BitVector32;
 
 namespace ORCA.Main.Bosses;
 
@@ -34,158 +33,150 @@ public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw)
 
     public async Task<string> GetSessionToken(ulong userId, DMChannel dmChannel)
     {
-        var (tokens, _) = await EnsureSessionTokenAsync(userId, dmChannel);
+        var state = await GetStateAsync(userId, dmChannel);
 
-        return tokens.SessionToken!;
+        await EnsureSessionTokenAsync(state);
+
+        return state.Tokens.SessionToken!;
     }
 
     public async Task<string> GetIdToken(ulong userId, DMChannel dmChannel)
     {
-        var (tokens, userInfo) = await EnsureIdToken(userId, dmChannel);
-        await _lk.SetStoreAsync(dmChannel, tokens, userInfo);
+        var state = await GetStateAsync(userId, dmChannel);
 
-        return tokens.IdToken!;
+        await EnsureIdToken(state);
+        await SaveStateAsync(state);
+
+        return state.Tokens.IdToken!;
     }
 
     public async Task<string> GetAccessToken(ulong userId, DMChannel dmChannel)
     {
-        var (tokens, userInfo) = await EnsureAccessToken(userId, dmChannel);
-        await _lk.SetStoreAsync(dmChannel, tokens, userInfo);
+        var state = await GetStateAsync(userId, dmChannel);
 
-        return tokens.AccessToken!;
+        await EnsureAccessToken(state);
+        await SaveStateAsync(state);
+
+        return state.Tokens.AccessToken!;
     }
 
     public async Task<string> GetNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
     {
-        var (tokens, userInfo) = await EnsureNsaTokenAsync(userId, dmChannel, session);
-        await _lk.SetStoreAsync(dmChannel, tokens, userInfo);
+        var state = await GetStateAsync(userId, dmChannel);
 
-        return tokens.NsaToken!;
+        await EnsureNsaTokenAsync(state, session);
+        await SaveStateAsync(state);
+
+        return state.Tokens.NsaToken!;
     }
 
     public async Task<string> GetBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
     {
-        var (tokens, userInfo) = await EnsureBulletTokenAsync(userId, dmChannel, session);
-        await _lk.SetStoreAsync(dmChannel, tokens, userInfo);
-        _db.SetUserInfo(userId, userInfo);
+        var state = await GetStateAsync(userId, dmChannel);
 
-        return tokens.BulletToken!;
+        await EnsureBulletTokenAsync(state, session);
+        await SaveStateAsync(state);
+
+        return state.Tokens.BulletToken!;
     }
 
 
-    private async Task<(DMStore Tokens, UserInfo UserInfo)> EnsureSessionTokenAsync(ulong userId, DMChannel dmChannel)
+    private async Task EnsureSessionTokenAsync(TokenState state)
     {
-        var userInfo = _db.GetUserInfo(userId);
-        var tokens = await _lk.GetStoreAsync(dmChannel, userInfo);
-
-        if (string.IsNullOrEmpty(tokens.SessionToken))
+        if (string.IsNullOrEmpty(state.Tokens.SessionToken))
         {
-            await _lk.DeleteLinkAsync(userId, dmChannel);
+            await _lk.DeleteLinkAsync(state.UserId, state.DmChannel);
             throw new AccountExceptions.SessionTokenMissing();
         }
 
-        if (JwtUtil.IsTokenExpired(tokens.SessionToken))
+        if (JwtUtil.IsTokenExpired(state.Tokens.SessionToken))
         {
-            await _lk.DeleteLinkAsync(userId, dmChannel);
+            await _lk.DeleteLinkAsync(state.UserId, state.DmChannel);
             throw new AccountExceptions.SessionTokenExpired();
         }
-
-        return (tokens, userInfo);
     }
 
-    private async Task<(DMStore Tokens, UserInfo UserInfo)> EnsureIdToken(ulong userId, DMChannel dmChannel)
+    private async Task EnsureIdToken(TokenState state)
     {
-        var (tokens, userInfo) = await EnsureSessionTokenAsync(userId, dmChannel);
-
-        if (string.IsNullOrEmpty(tokens.IdToken) || JwtUtil.IsTokenExpired(tokens.IdToken))
+        if (string.IsNullOrEmpty(state.Tokens.IdToken) || JwtUtil.IsTokenExpired(state.Tokens.IdToken))
         {
-            await RefreshSecondaryTokensAsync(tokens);
+            await EnsureSessionTokenAsync(state);
+            await RefreshSecondaryTokensAsync(state);
         }
-
-        return (tokens, userInfo);
     }
 
-    private async Task<(DMStore Tokens, UserInfo UserInfo)> EnsureAccessToken(ulong userId, DMChannel dmChannel)
+    private async Task EnsureAccessToken(TokenState state)
     {
-        var (tokens, userInfo) = await EnsureSessionTokenAsync(userId, dmChannel);
-
-        if (string.IsNullOrEmpty(tokens.AccessToken) || JwtUtil.IsTokenExpired(tokens.AccessToken))
+        if (string.IsNullOrEmpty(state.Tokens.AccessToken) || JwtUtil.IsTokenExpired(state.Tokens.AccessToken))
         {
-            await RefreshSecondaryTokensAsync(tokens);
+            await EnsureSessionTokenAsync(state);
+            await RefreshSecondaryTokensAsync(state);
         }
-
-        return (tokens, userInfo);
     }
 
-    private async Task<(DMStore Tokens, UserInfo UserInfo)> EnsureNsaTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    private async Task EnsureNsaTokenAsync(TokenState state, Session session)
     {
-        var (tokens, userInfo) = await EnsureIdToken(userId, dmChannel);
-
-        if (string.IsNullOrEmpty(tokens.NsaToken) || JwtUtil.IsTokenExpired(tokens.NsaToken))
+        if (string.IsNullOrEmpty(state.Tokens.NsaToken) || JwtUtil.IsTokenExpired(state.Tokens.NsaToken))
         {
-            await RefreshNsaTokenAsync(tokens, userInfo, session);
+            await EnsureIdToken(state);
+            await RefreshNsaTokenAsync(state, session);
         }
-
-        return (tokens, userInfo);
     }
 
-    private async Task<(DMStore Tokens, UserInfo UserInfo)> EnsureBulletTokenAsync(ulong userId, DMChannel dmChannel, Session session)
+    private async Task EnsureBulletTokenAsync(TokenState state, Session session)
     {
-        var (tokens, userInfo) = await EnsureNsaTokenAsync(userId, dmChannel, session);
-
-        if (string.IsNullOrEmpty(tokens.BulletToken) ||
-            (ulong)DateTimeOffset.UtcNow.AddSeconds(5).ToUnixTimeSeconds() >= userInfo.BulletTokenExpTime)
+        if (string.IsNullOrEmpty(state.Tokens.BulletToken) ||
+            (ulong)DateTimeOffset.UtcNow.AddSeconds(5).ToUnixTimeSeconds() >= state.UserInfo.BulletTokenExpTime)
         {
-            await RefreshBulletTokenAsync(tokens, userInfo, session);
+            await EnsureNsaTokenAsync(state, session);
+            await RefreshBulletTokenAsync(state, session);
         }
-
-        return (tokens, userInfo);
     }
 
 
-    private async Task RefreshSecondaryTokensAsync(DMStore tokens)
+    private async Task RefreshSecondaryTokensAsync(TokenState state)
     {
         var apiRequest = new ApiToken
         {
-            SessionToken = tokens.SessionToken!
+            SessionToken = state.Tokens.SessionToken!
         };
         var apiTokens = await _nw.GetApiTokens(apiRequest);
 
-        tokens.IdToken = apiTokens.IdToken;
-        tokens.AccessToken = apiTokens.AccessToken;
+        state.Tokens.IdToken = apiTokens.IdToken;
+        state.Tokens.AccessToken = apiTokens.AccessToken;
     }
 
-    private async Task RefreshNsaTokenAsync(DMStore tokens, UserInfo userInfo, Session session)
+    private async Task RefreshNsaTokenAsync(TokenState state, Session session)
     {
         var requestId = Guid.NewGuid();
         var nsaRequest = new AccountLogin
         {
-            IdToken = tokens.IdToken!,
+            IdToken = state.Tokens.IdToken!,
             UnixTimestampSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             RequestId = requestId.ToString(),
-            AttestationToken = session.GenerateAttestationToken(GenMethod.H1, tokens.IdToken!, requestId)
+            AttestationToken = session.GenerateAttestationToken(GenMethod.H1, state.Tokens.IdToken!, requestId)
         };
         var nsaResult = await _nw.GetNsaToken(nsaRequest, session);
 
-        userInfo.NintendoId = nsaResult.User.Id;
-        userInfo.NsaId = nsaResult.User.NsaId;
+        state.UserInfo.NintendoId = nsaResult.User.Id;
+        state.UserInfo.NsaId = nsaResult.User.NsaId;
 
-        userInfo.Country = nsaResult.NaUser.Country;
-        userInfo.Language = nsaResult.NaUser.Language;
+        state.UserInfo.Country = nsaResult.NaUser.Country;
+        state.UserInfo.Language = nsaResult.NaUser.Language;
 
-        tokens.NsaToken = nsaResult.WebApiServerCredential.NsaToken;
+        state.Tokens.NsaToken = nsaResult.WebApiServerCredential.NsaToken;
     }
 
-    private async Task RefreshBulletTokenAsync(DMStore tokens, UserInfo userInfo, Session session)
+    private async Task RefreshBulletTokenAsync(TokenState state, Session session)
     {
         var requestId = Guid.NewGuid();
         var wsTokenRequest = new WebServiceToken
         {
-            AccountLoginToken = tokens.NsaToken!,
+            AccountLoginToken = state.Tokens.NsaToken!,
             ServiceId = 4834290508791808, // Splatoon 3 Applet ID
             RequestId = requestId,
             UnixTimestampSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            AttestationToken = session.GenerateAttestationToken(GenMethod.H2, tokens.NsaToken!, requestId)
+            AttestationToken = session.GenerateAttestationToken(GenMethod.H2, state.Tokens.NsaToken!, requestId)
         };
         var wsResponse = await _nw.GetWebServiceToken(wsTokenRequest, session);
 
@@ -195,7 +186,44 @@ public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw)
         };
         var btResponse = await _nw.GetBulletToken(btRequest);
 
-        tokens.BulletToken = btResponse.BulletToken;
-        userInfo.BulletTokenExpTime = (ulong)DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
+        state.Tokens.BulletToken = btResponse.BulletToken;
+        state.UserInfo.BulletTokenExpTime = (ulong)DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
+    }
+
+
+    private sealed class TokenState(ulong userId, DMChannel dmChannel, DMStore tokens, UserInfo uInfo)
+    {
+        public readonly ulong UserId = userId;
+        public readonly DMChannel DmChannel = dmChannel;
+
+        public DMStore Tokens { get; } = tokens with { };
+        public UserInfo UserInfo { get; } = uInfo with { };
+
+        private readonly DMStore _ogTokens = tokens;
+        private readonly UserInfo _ogUserInfo = uInfo;
+
+        public bool TokensChanged => Tokens != _ogTokens;
+        public bool UserInfoChanged => UserInfo != _ogUserInfo;
+    }
+
+    private async Task<TokenState> GetStateAsync(ulong userId, DMChannel dmChannel)
+    {
+        var userInfo = _db.GetUserInfo(userId);
+        var tokens = await _lk.GetStoreAsync(dmChannel, userInfo);
+
+        return new TokenState(userId, dmChannel, tokens, userInfo);
+    }
+
+    private async Task SaveStateAsync(TokenState state)
+    {
+        if (state.TokensChanged)
+        {
+            await _lk.SetStoreAsync(state.DmChannel, state.Tokens, state.UserInfo);
+        }
+
+        if (state.UserInfoChanged)
+        {
+            _db.SetUserInfo(state.UserId, state.UserInfo);
+        }
     }
 }

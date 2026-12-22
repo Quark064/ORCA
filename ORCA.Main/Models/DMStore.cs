@@ -3,7 +3,7 @@
 namespace ORCA.Main.Models;
 
 [MessagePackObject]
-public class DMStore
+public record DMStore
 {
     [Key(0)]
     [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]
@@ -23,4 +23,7 @@ public class DMStore
 
     [Key(4)]
     public string? BulletToken { get; set; }
+
+    // Keep token values out of the record's generated text representation.
+    public override string ToString() => nameof(DMStore);
 }
