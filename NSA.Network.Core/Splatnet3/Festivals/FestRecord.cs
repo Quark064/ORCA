@@ -8,7 +8,7 @@ namespace NSA.Network.Core.Splatnet3.Festivals;
 
 public class FestRecord : GraphQuery
 {
-    public override string RequestHash => "c8660a636e73dcbf55c12932bc301b1c9db2aa9a78939ff61bf77a0ea8ff0a88";
+    public override string RequestHash => "2e2faf16315ace9e4bc83cf11d5a2598292d36c9192a7ab1bf758d2f8fee2870";
 }
 
 public class FestRecordResponse : GraphQLResponse<FestRecordData>
@@ -21,5 +21,5 @@ public class FestRecordData
     public FestCurrentPlayer CurrentPlayer { get; set; } = new();
 
     [JsonPropertyName("festRecords")]
-    public NodeList<FestSummary> FestRecords { get; set; } = new();
+    public Connection<FestSummary> FestRecords { get; set; } = new();
 }

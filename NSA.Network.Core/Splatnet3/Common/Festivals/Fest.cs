@@ -67,6 +67,9 @@ public class FestVotingStatus
 
 public class FestSummary
 {
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
     [JsonPropertyName("endTime")]
     public string EndTime { get; set; } = string.Empty;
 

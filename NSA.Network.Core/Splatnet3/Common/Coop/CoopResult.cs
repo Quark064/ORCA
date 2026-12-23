@@ -66,6 +66,9 @@ public class CoopPointCard
     [JsonPropertyName("goldenDeliverCount")]
     public int GoldenDeliverCount { get; set; }
 
+    [JsonPropertyName("limitedPoint")]
+    public int? LimitedPoint { get; set; }
+
     [JsonPropertyName("playCount")]
     public int PlayCount { get; set; }
 

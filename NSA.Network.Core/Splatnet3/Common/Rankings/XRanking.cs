@@ -30,6 +30,9 @@ public class RankedPlayer
     [JsonPropertyName("rank")]
     public int Rank { get; set; }
 
+    [JsonPropertyName("weaponTop")]
+    public bool? WeaponTop { get; set; }
+
     [JsonPropertyName("xPower")]
     public double XPower { get; set; }
 }
@@ -114,6 +117,9 @@ public class CurrentXRankingSeason : XRankingSeasonReference
 
 public class PastXRankingSeason : XRankingSeasonReference
 {
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
     [JsonPropertyName("endTime")]
     public string EndTime { get; set; } = string.Empty;
 
@@ -135,6 +141,9 @@ public class XRankingHolder : RankedPlayer
     [JsonPropertyName("__typename")]
     public string TypeName { get; set; } = string.Empty;
 
+    [JsonPropertyName("rankDiff")]
+    public RankDiff? RankDiff { get; set; }
+
     [JsonPropertyName("weapon")]
     public RankingWeapon Weapon { get; set; } = new();
 }
@@ -145,13 +154,16 @@ public class XRankingLeader : RankedPlayer
     public RankingWeapon Weapon { get; set; } = new();
 }
 
-public class XRankingBoard
+public class XRankingPastSeasons
+{
+    [JsonPropertyName("pastSeasons")]
+    public Connection<PastXRankingSeason> PastSeasons { get; set; } = new();
+}
+
+public class XRankingBoard : XRankingPastSeasons
 {
     [JsonPropertyName("currentSeason")]
     public CurrentXRankingSeason CurrentSeason { get; set; } = new();
-
-    [JsonPropertyName("pastSeasons")]
-    public NodeList<PastXRankingSeason> PastSeasons { get; set; } = new();
 
     [JsonPropertyName("player")]
     public XRankingPlayer? Player { get; set; }

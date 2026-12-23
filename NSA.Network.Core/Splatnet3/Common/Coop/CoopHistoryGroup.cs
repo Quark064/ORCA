@@ -36,6 +36,9 @@ public class CoopMatchSummary : CoopMatchReference
     [JsonPropertyName("coopStage")]
     public CoopStageSummary CoopStage { get; set; } = new();
 
+    [JsonPropertyName("dangerRate")]
+    public double DangerRate { get; set; }
+
     [JsonPropertyName("gradePointDiff")]
     public CoopGradePointDiff GradePointDiff { get; set; }
 

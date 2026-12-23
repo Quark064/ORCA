@@ -18,8 +18,8 @@ var builder = Host.CreateApplicationBuilder(args);
 var orcaConfig = builder.Configuration.GetRequiredSection("ORCA");
 var envInfo = orcaConfig.GetRequiredSection("NintendoApp").Get<EnvInfo>()
     ?? throw new InvalidOperationException("Configuration 'ORCA:NintendoApp' is required.");
-var appletIds = orcaConfig.GetRequiredSection("Applets").Get<AppletIds>()
-    ?? throw new InvalidOperationException("Configuration 'ORCA:Applets' is required.");
+var splatnet3Info = orcaConfig.GetRequiredSection("Splatnet3").Get<Splatnet3Info>()
+    ?? throw new InvalidOperationException("Configuration 'ORCA:Splatnet3' is required.");
 
 static void ConfigureNintendoHandler(SocketsHttpHandler handler, IServiceProvider _)
 {
@@ -50,7 +50,7 @@ builder.Services.AddHttpClient(NetworkingBoss.Http2ClientName, client => client.
 
 // Add DI Services
 builder.Services.AddSingleton(envInfo);
-builder.Services.AddSingleton(appletIds);
+builder.Services.AddSingleton(splatnet3Info);
 
 builder.Services.AddSingleton<DatabaseBoss>();
 builder.Services.AddSingleton<NetworkingBoss>();

@@ -5,7 +5,7 @@ namespace NSA.Network.Core.Splatnet3.Coop;
 
 public class RefetchableCoopHistoryCoopResult : GraphQuery
 {
-    public override string RequestHash => "bdb796803793ada1ee2ea28e2034a31f5c231448e80f5c992e94b021807f40f8";
+    public override string RequestHash => "20d93dfa09d1987b8b8ac9994a71e4c5c9fac2379efd975f4cd9a10f6161580e";
 }
 
 public class RefetchableCoopHistoryCoopResultResponse : GraphQLResponse<CoopHistoryData>

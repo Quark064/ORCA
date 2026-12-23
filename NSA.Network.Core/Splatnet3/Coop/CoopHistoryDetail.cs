@@ -11,7 +11,7 @@ namespace NSA.Network.Core.Splatnet3.Coop;
 
 public class CoopHistoryDetail : GraphQuery<CoopHistoryDetailVariables>
 {
-    public override string RequestHash => "824a1e22c4ad4eece7ad94a9a0343ecd76784be4f77d8f6f563c165afc8cf602";
+    public override string RequestHash => "f2d55873a9281213ae27edc171e2b19131b3021a2ae263757543cdd3bf015cc8";
 
     public required override CoopHistoryDetailVariables Variables { get; init; }
 }
@@ -40,8 +40,14 @@ public class CoopMatch : CoopMatchPager
     [JsonPropertyName("afterGradePoint")]
     public int? AfterGradePoint { get; set; }
 
+    [JsonPropertyName("boss")]
+    public CoopEnemyWithId? Boss { get; set; }
+
     [JsonPropertyName("bossResult")]
     public CoopBossResult? BossResult { get; set; }
+
+    [JsonPropertyName("bossResults")]
+    public List<CoopBossResult>? BossResults { get; set; }
 
     [JsonPropertyName("coopStage")]
     public CoopStage CoopStage { get; set; } = new();
@@ -81,6 +87,9 @@ public class CoopMatch : CoopMatchPager
 
     [JsonPropertyName("scale")]
     public CoopScale? Scale { get; set; }
+
+    [JsonPropertyName("scenarioCode")]
+    public string? ScenarioCode { get; set; }
 
     [JsonPropertyName("smellMeter")]
     public int? SmellMeter { get; set; }

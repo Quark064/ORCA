@@ -10,6 +10,6 @@ public class ImageBoss(HybridCache cache, NetworkingBoss nw)
     public Task<byte[]> GetImage(string url)
     {
         var fileName = Path.GetFileName(new Uri(url).AbsolutePath);
-        return _cache.GetOrCreateAsync<byte[]>(fileName, async _ => await _nw.GetImage(url)).AsTask();
+        return _cache.GetOrCreateAsync(fileName, async _ => await _nw.GetImage(url)).AsTask();
     }
 }

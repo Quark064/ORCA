@@ -1,3 +1,4 @@
+using NSA.Network.Core.Splatnet3.Common.Resources;
 using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Splatnet3.Common.Coop;
@@ -18,4 +19,16 @@ public class CoopEnemySummary
 
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
+}
+
+public class CoopEnemyWithId : CoopEnemySummary
+{
+    [JsonPropertyName("coopEnemyId")]
+    public int CoopEnemyId { get; set; }
+}
+
+public class CoopRecordEnemy : CoopEnemyWithId
+{
+    [JsonPropertyName("image")]
+    public Image Image { get; set; } = new();
 }

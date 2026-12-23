@@ -7,7 +7,7 @@ namespace NSA.Network.Core.Splatnet3.Checkin;
 
 public class CheckinWithQRCode : GraphQuery<CheckinWithQRCodeVariables>
 {
-    public override string RequestHash => "63a60eea7926b0f2600cfb64d8bf3b6736afc1e1040beabd5dfa40fbfdcb92d8";
+    public override string RequestHash => "b9a6f95611387d59c38902e41ea9506edd3ec139650c92e150fd337156b9edc6";
 
     public required override CheckinWithQRCodeVariables Variables { get; init; }
 }

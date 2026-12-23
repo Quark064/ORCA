@@ -1,7 +1,6 @@
 using NSA.Network.Core.Splatnet3.Common.Equipment;
 using NSA.Network.Core.Splatnet3.Common.GraphQL;
 using NSA.Network.Core.Splatnet3.Common.Players;
-using NSA.Network.Core.Splatnet3.Common.Rankings;
 using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Splatnet3.Common.Records;
@@ -29,6 +28,21 @@ public class PlayHistory
     [JsonPropertyName("leagueMatchPlayHistory")]
     public PlayHistoryTrophyRecord LeagueMatchPlayHistory { get; set; } = new();
 
+    [JsonPropertyName("maxBestNinePower")]
+    public double? MaxBestNinePower { get; set; }
+
+    [JsonPropertyName("maxBestNinePowerSeasonName")]
+    public string? MaxBestNinePowerSeasonName { get; set; }
+
+    [JsonPropertyName("maxBestNineRank")]
+    public int? MaxBestNineRank { get; set; }
+
+    [JsonPropertyName("maxBestNineRankSeasonName")]
+    public string? MaxBestNineRankSeasonName { get; set; }
+
+    [JsonPropertyName("maxWeaponPowerTotal")]
+    public double? MaxWeaponPowerTotal { get; set; }
+
     [JsonPropertyName("paintPointTotal")]
     public long PaintPointTotal { get; set; }
 
@@ -38,14 +52,20 @@ public class PlayHistory
     [JsonPropertyName("recentBadges")]
     public List<BadgeDetails> RecentBadges { get; set; } = [];
 
+    [JsonPropertyName("seasonHistories")]
+    public Connection<SeasonHistory> SeasonHistories { get; set; } = new();
+
     [JsonPropertyName("udemae")]
     public string Udemae { get; set; } = string.Empty;
 
     [JsonPropertyName("udemaeMax")]
     public string UdemaeMax { get; set; } = string.Empty;
 
-    [JsonPropertyName("weaponHistory")]
-    public NodeList<WeaponHistory> WeaponHistory { get; set; } = new();
+    [JsonPropertyName("weaponHistories")]
+    public Connection<WeaponHistory> WeaponHistories { get; set; } = new();
+
+    [JsonPropertyName("weaponPowerMeasureNum")]
+    public int? WeaponPowerMeasureNum { get; set; }
 
     [JsonPropertyName("winCountTotal")]
     public int WinCountTotal { get; set; }
@@ -62,8 +82,17 @@ public class PlayHistory
     [JsonPropertyName("xMatchMaxLf")]
     public XMatchMax XMatchMaxLf { get; set; } = new();
 
-    [JsonPropertyName("xMatchSeasonHistory")]
-    public EdgeList<XMatchSeasonHistory> XMatchSeasonHistory { get; set; } = new();
+    [JsonPropertyName("xMatchRankAr")]
+    public int? XMatchRankAr { get; set; }
+
+    [JsonPropertyName("xMatchRankCl")]
+    public int? XMatchRankCl { get; set; }
+
+    [JsonPropertyName("xMatchRankGl")]
+    public int? XMatchRankGl { get; set; }
+
+    [JsonPropertyName("xMatchRankLf")]
+    public int? XMatchRankLf { get; set; }
 }
 
 public class XMatchMax
@@ -96,6 +125,48 @@ public class PlayHistoryTrophyRecord
     public int Silver { get; set; }
 }
 
+public class SeasonHistory
+{
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("bestNineHistory")]
+    public BestNineSeasonHistory? BestNineHistory { get; set; }
+
+    [JsonPropertyName("seasonName")]
+    public string SeasonName { get; set; } = string.Empty;
+
+    [JsonPropertyName("xMatchHistory")]
+    public XMatchSeasonHistory? XMatchHistory { get; set; }
+}
+
+public class BestNine
+{
+    [JsonPropertyName("powerTotal")]
+    public double PowerTotal { get; set; }
+
+    [JsonPropertyName("weaponPowerOrders")]
+    public NodeList<WeaponPowerOrder> WeaponPowerOrders { get; set; } = new();
+}
+
+public class BestNineSeasonHistory
+{
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
+    [JsonPropertyName("bestNine")]
+    public BestNine? BestNine { get; set; }
+
+    [JsonPropertyName("bestNineRankingSeasonId")]
+    public string BestNineRankingSeasonId { get; set; } = string.Empty;
+
+    [JsonPropertyName("rank")]
+    public int? Rank { get; set; }
+}
+
 public class XMatchSeasonHistory
 {
     [JsonPropertyName("powerAr")]
@@ -122,6 +193,6 @@ public class XMatchSeasonHistory
     [JsonPropertyName("rankLf")]
     public int? RankLf { get; set; }
 
-    [JsonPropertyName("xRankingSeason")]
-    public XRankingSeasonReference XRankingSeason { get; set; } = new();
+    [JsonPropertyName("xRankingSeasonId")]
+    public string XRankingSeasonId { get; set; } = string.Empty;
 }

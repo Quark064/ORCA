@@ -5,10 +5,16 @@ using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Splatnet3.Coop;
 
-// The published schema does not specify the pagination variables for this operation.
-public class CoopRecordBigRunRecordContainerPagination : GraphQuery
+public class CoopRecordBigRunRecordContainerPagination : GraphQuery<CoopRecordBigRunRecordContainerPaginationVariables>
 {
-    public override string RequestHash => "4e357d607d98fa3b0f919f3aa0061af717c55c16017e31040647159bdb14601b";
+    public override string RequestHash => "969a2318546e22dce98ddf83f5b0f3fe976f09b93dfe4bbb4c79d1de0b637b0c";
+
+    public required override CoopRecordBigRunRecordContainerPaginationVariables Variables { get; init; }
+}
+
+public class CoopRecordBigRunRecordContainerPaginationVariables : CursorPaginationVariables
+{
+    public CoopRecordBigRunRecordContainerPaginationVariables() => First = 3;
 }
 
 public class CoopRecordBigRunRecordContainerPaginationResponse : GraphQLResponse<CoopRecordBigRunRecordContainerPaginationData>

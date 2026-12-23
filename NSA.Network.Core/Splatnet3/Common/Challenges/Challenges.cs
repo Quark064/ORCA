@@ -6,13 +6,16 @@ using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Splatnet3.Common.Challenges;
 
-public class ChallengeHome
+public class ChallengeHome : ChallengeInfo
 {
     [JsonPropertyName("challengeJourneys")]
     public NodeList<ChallengeJourneySummary> ChallengeJourneys { get; set; } = new();
+}
 
-    [JsonPropertyName("currentPaintPoint")]
-    public int CurrentPaintPoint { get; set; }
+public class ChallengeInfo : ChallengeProgress
+{
+    [JsonPropertyName("state")]
+    public ChallengeState State { get; set; }
 }
 
 public class ChallengeProgress
@@ -70,6 +73,9 @@ public class ChallengeJourney
 
     [JsonPropertyName("desc")]
     public string Desc { get; set; } = string.Empty;
+
+    [JsonPropertyName("gratitude")]
+    public string? Gratitude { get; set; }
 
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;

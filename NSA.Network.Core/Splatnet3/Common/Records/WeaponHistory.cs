@@ -5,6 +5,9 @@ namespace NSA.Network.Core.Splatnet3.Common.Records;
 
 public class WeaponHistory
 {
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
     [JsonPropertyName("endTime")]
     public string EndTime { get; set; } = string.Empty;
 

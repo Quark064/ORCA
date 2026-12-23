@@ -31,6 +31,9 @@ public class SupportButtonSupportChallengeData
 
 public class SupportedJourney
 {
+    [JsonPropertyName("gratitude")]
+    public string? Gratitude { get; set; }
+
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 

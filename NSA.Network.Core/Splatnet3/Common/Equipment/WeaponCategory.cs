@@ -9,6 +9,15 @@ public class RankingWeaponCategory : WeaponCategoryReference
     public string Name { get; set; } = string.Empty;
 }
 
+public class RecordedWeaponCategory : WeaponCategoryReference
+{
+    [JsonPropertyName("image")]
+    public Image Image { get; set; } = new();
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+}
+
 public class WeaponCategorySummary
 {
     [JsonPropertyName("category")]

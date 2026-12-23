@@ -8,7 +8,7 @@ namespace NSA.Network.Core.Splatnet3.Records;
 
 public class HistoryRecord : GraphQuery
 {
-    public override string RequestHash => "0a62c0152f27c4218cf6c87523377521c2cff76a4ef0373f2da3300079bf0388";
+    public override string RequestHash => "a654ecc80161a7ca5c38761c1d9e502d405eae764e2d343618b9c74b1dc0a80f";
 }
 
 public class HistoryRecordResponse : GraphQLResponse<HistoryRecordData>

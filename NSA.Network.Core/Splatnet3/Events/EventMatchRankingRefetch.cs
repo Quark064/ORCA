@@ -1,11 +1,10 @@
-using NSA.Network.Core.Api;
 using NSA.Network.Core.Splatnet3.Common.GraphQL;
 
 namespace NSA.Network.Core.Splatnet3.Events;
 
-public class EventMatchRankingRefetch : GraphQuery
+// SplatNet 3 no longer publishes a separate refetch query for the initial page.
+public class EventMatchRankingRefetch : EventMatchRanking
 {
-    public override string RequestHash => "e9af725879a454fd3d5a191862ec3a544f552ae2d9bff6de6b212ac2676e8e14";
 }
 
 public class EventMatchRankingRefetchResponse : GraphQLResponse<EventMatchRankingData>

@@ -7,7 +7,7 @@ namespace NSA.Network.Core.Splatnet3.Coop;
 
 public class CoopRecord : GraphQuery
 {
-    public override string RequestHash => "940418e7b67b69420b7af50bdd292639e46fa8240ae57520a9cf7eed05a10760";
+    public override string RequestHash => "56f989a59643642e0799c90d3f6d0457f5f5f72d4444dfae87043c4a23d13043";
 }
 
 public class CoopRecordResponse : GraphQLResponse<CoopRecordData>

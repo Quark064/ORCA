@@ -7,7 +7,7 @@ namespace NSA.Network.Core.Splatnet3.Events;
 
 public class EventMatchRankingSeasonRefetch : GraphQuery<EventMatchRankingSeasonRefetchVariables>
 {
-    public override string RequestHash => "5b563e5fb86ff7e537cc1ed86485049a41a710ca79af9c38113d41dda1d54643";
+    public override string RequestHash => "4816aec8e1521392b5a0f595d0f195eb0ddb6f15041e4e6efccea69e5f5551e9";
 
     public required override EventMatchRankingSeasonRefetchVariables Variables { get; init; }
 }
@@ -34,17 +34,6 @@ public class EventMatchRankingSeasonRefetchData
     public LeagueMatchRankingPage? Node { get; set; }
 }
 
-public class LeagueMatchRankingPage
+public class LeagueMatchRankingPage : LeagueMatchRankingSeason
 {
-    [JsonPropertyName("__typename")]
-    public string TypeName { get; set; } = string.Empty;
-
-    [JsonPropertyName("id")]
-    public string? Id { get; set; }
-
-    [JsonPropertyName("leagueMatchRankingTimePeriodGroups")]
-    public Connection<LeagueMatchRankingTimePeriodGroup> LeagueMatchRankingTimePeriodGroups { get; set; } = new();
-
-    [JsonPropertyName("seasonName")]
-    public string SeasonName { get; set; } = string.Empty;
 }

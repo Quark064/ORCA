@@ -6,7 +6,7 @@ namespace NSA.Network.Core.Splatnet3.Challenges;
 
 public class JourneyRefetch : GraphQuery<JourneyRefetchVariables>
 {
-    public override string RequestHash => "d5fc5dd3a144139e89815b9e3af6499f58e5fc5185876840dd6edadb0ca214b4";
+    public override string RequestHash => "10f2d2907537c27dd1e941bf74d2dd111a26acfd859d3ed8ef4735bef1928b11";
 
     public required override JourneyRefetchVariables Variables { get; init; }
 }

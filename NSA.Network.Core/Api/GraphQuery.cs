@@ -5,9 +5,9 @@ using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Api;
 
-public class GraphQuery : IRequestBase
+public abstract class GraphQuery : IRequestBase
 {
-    public required string RequestHash;
+    public abstract string RequestHash { get; }
     public required string BulletToken;
     public required string Locale;
 
@@ -36,12 +36,11 @@ public class GraphQuery : IRequestBase
     }
 }
 
-public class GraphQuery<TVariables> : GraphQuery where TVariables : class
+public abstract class GraphQuery<TVariables> : GraphQuery where TVariables : class
 {
-    public TVariables? Variables;
+    public abstract TVariables Variables { get; init; }
 
-    public override string BuildJsonBody() =>
-        Variables is null ? base.BuildJsonBody() : SerializeRequest(Variables);
+    public override string BuildJsonBody() => SerializeRequest(Variables);
 }
 
 internal class GraphQueryRequest<TVariables>

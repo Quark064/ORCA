@@ -6,5 +6,6 @@ namespace NSA.Network.Core.Splatnet3.Common.Enums;
 public enum ChallengeState
 {
     Unrecognized,
-    Supportable
+    Supportable,
+    Unsupportable
 }

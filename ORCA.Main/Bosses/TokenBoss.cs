@@ -10,12 +10,12 @@ using ORCA.Main.Util;
 
 namespace ORCA.Main.Bosses;
 
-public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw, AppletIds appletIds)
+public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw, Splatnet3Info splatnet3Info)
 {
     private readonly DatabaseBoss _db = db;
     private readonly DiscordLinkBoss _lk = lk;
     private readonly NetworkingBoss _nw = nw;
-    private readonly AppletIds _appletIds = appletIds;
+    private readonly Splatnet3Info _splatnet3Info = splatnet3Info;
 
     public async Task<string> ExchangeSessionCode(ulong userId, string tokenCode)
     {
@@ -174,7 +174,7 @@ public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw, A
         var wsTokenRequest = new WebServiceToken
         {
             AccountLoginToken = state.Tokens.NsaToken!,
-            ServiceId = _appletIds.Splatnet3,
+            ServiceId = _splatnet3Info.AppletId,
             RequestId = requestId,
             UnixTimestampSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             AttestationToken = session.GenerateAttestationToken(GenMethod.H2, state.Tokens.NsaToken!, requestId)

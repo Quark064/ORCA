@@ -4,10 +4,22 @@ using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Splatnet3.Common.Coop;
 
-public class CoopRecords
+public class CoopRecords : CoopRecordSummary
+{
+    [JsonPropertyName("defeatBossRecords")]
+    public List<CoopDefeatEnemyRecord> DefeatBossRecords { get; set; } = [];
+
+    [JsonPropertyName("defeatEnemyRecords")]
+    public List<CoopDefeatEnemyRecord> DefeatEnemyRecords { get; set; } = [];
+}
+
+public class CoopRecordSummary
 {
     [JsonPropertyName("bigRunRecord")]
     public CoopBigRunRecord BigRunRecord { get; set; } = new();
+
+    [JsonPropertyName("stageHighestRecords")]
+    public List<CoopStageHighestRecord> StageHighestRecords { get; set; } = [];
 
     [JsonPropertyName("teamContestRecord")]
     public CoopTeamContestRecord TeamContestRecord { get; set; } = new();
@@ -39,11 +51,41 @@ public class CoopBigRunRecordItem
     [JsonPropertyName("highestJobScore")]
     public int HighestJobScore { get; set; }
 
+    [JsonPropertyName("rankPercentile")]
+    public double? RankPercentile { get; set; }
+
     [JsonPropertyName("startTime")]
     public string StartTime { get; set; } = string.Empty;
 
     [JsonPropertyName("trophy")]
     public CoopTrophy? Trophy { get; set; }
+}
+
+public class CoopDefeatEnemyRecord
+{
+    [JsonPropertyName("defeatCount")]
+    public int DefeatCount { get; set; }
+
+    [JsonPropertyName("enemy")]
+    public CoopRecordEnemy Enemy { get; set; } = new();
+}
+
+public class CoopStageHighestRecord
+{
+    [JsonPropertyName("coopStage")]
+    public CoopRecordStage CoopStage { get; set; } = new();
+
+    [JsonPropertyName("grade")]
+    public CoopGrade Grade { get; set; } = new();
+
+    [JsonPropertyName("gradePoint")]
+    public int GradePoint { get; set; }
+}
+
+public class CoopRecordStage : CoopStage
+{
+    [JsonPropertyName("coopStageId")]
+    public int CoopStageId { get; set; }
 }
 
 public class CoopTeamContestRecord

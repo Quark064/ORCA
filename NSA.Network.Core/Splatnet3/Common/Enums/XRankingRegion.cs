@@ -9,3 +9,12 @@ public enum XRankingRegion
     Pacific,
     Atlantic
 }
+
+[JsonConverter(typeof(SplatnetEnumConverter<RankDiff>))]
+public enum RankDiff
+{
+    Unrecognized,
+    Up,
+    Down,
+    Keep
+}

@@ -85,23 +85,47 @@ public class FestTeamResult
     [JsonPropertyName("__typename")]
     public string TypeName { get; set; } = string.Empty;
 
+    [JsonPropertyName("challengeContributionPoint")]
+    public int? ChallengeContributionPoint { get; set; }
+
     [JsonPropertyName("challengeContributionRatio")]
     public double ChallengeContributionRatio { get; set; }
+
+    [JsonPropertyName("horagaiPoint")]
+    public int? HoragaiPoint { get; set; }
 
     [JsonPropertyName("horagaiRatio")]
     public double HoragaiRatio { get; set; }
 
+    [JsonPropertyName("isChallengeContributionRatioSecond")]
+    public bool? IsChallengeContributionRatioSecond { get; set; }
+
     [JsonPropertyName("isChallengeContributionRatioTop")]
     public bool IsChallengeContributionRatioTop { get; set; }
+
+    [JsonPropertyName("isHoragaiRatioSecond")]
+    public bool? IsHoragaiRatioSecond { get; set; }
 
     [JsonPropertyName("isHoragaiRatioTop")]
     public bool IsHoragaiRatioTop { get; set; }
 
+    [JsonPropertyName("isRegularContributionRatioSecond")]
+    public bool? IsRegularContributionRatioSecond { get; set; }
+
     [JsonPropertyName("isRegularContributionRatioTop")]
     public bool IsRegularContributionRatioTop { get; set; }
 
+    [JsonPropertyName("isSecondWinner")]
+    public bool? IsSecondWinner { get; set; }
+
+    [JsonPropertyName("isTricolorContributionRatioSecond")]
+    public bool? IsTricolorContributionRatioSecond { get; set; }
+
     [JsonPropertyName("isTricolorContributionRatioTop")]
     public bool? IsTricolorContributionRatioTop { get; set; }
+
+    [JsonPropertyName("isVoteRatioSecond")]
+    public bool? IsVoteRatioSecond { get; set; }
 
     [JsonPropertyName("isVoteRatioTop")]
     public bool IsVoteRatioTop { get; set; }
@@ -109,11 +133,23 @@ public class FestTeamResult
     [JsonPropertyName("isWinner")]
     public bool IsWinner { get; set; }
 
+    [JsonPropertyName("regularContributionPoint")]
+    public int? RegularContributionPoint { get; set; }
+
     [JsonPropertyName("regularContributionRatio")]
     public double RegularContributionRatio { get; set; }
 
+    [JsonPropertyName("totalPoint")]
+    public int? TotalPoint { get; set; }
+
+    [JsonPropertyName("tricolorContributionPoint")]
+    public int? TricolorContributionPoint { get; set; }
+
     [JsonPropertyName("tricolorContributionRatio")]
     public double? TricolorContributionRatio { get; set; }
+
+    [JsonPropertyName("votePoint")]
+    public int? VotePoint { get; set; }
 
     [JsonPropertyName("voteRatio")]
     public double VoteRatio { get; set; }

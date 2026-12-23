@@ -17,6 +17,9 @@ public class LeagueMatchTimeSlot
 
 public class LeagueMatchRankingSeason
 {
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 

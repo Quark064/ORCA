@@ -17,6 +17,7 @@ namespace ORCA.Main.Bosses;
 public class NetworkingBoss(
     IHttpClientFactory clientFactory,
     EnvInfo envInfo,
+    Splatnet3Info splatnet3Info,
 
     ILogger<NetworkingBoss> logger
     )
@@ -28,6 +29,7 @@ public class NetworkingBoss(
     private readonly HttpClient _http2Client = clientFactory.CreateClient(Http2ClientName);
 
     private readonly EnvInfo _envInfo = envInfo;
+    private readonly Splatnet3Info _s3Info = splatnet3Info;
 
     private readonly ILogger _logger = logger;
 
@@ -131,6 +133,7 @@ public class NetworkingBoss(
             {
                 httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.BulletToken);
                 httpRequest.Headers.TryAddWithoutValidation("x-requested-with", _envInfo.Identifier);
+                httpRequest.Headers.TryAddWithoutValidation("x-web-view-ver", _s3Info.WebAppVersion);
 
                 httpRequest.Headers.AcceptLanguage.ParseAdd(request.Locale);
                 httpRequest.Headers.TryAddWithoutValidation("cookie", "_dnt=1");

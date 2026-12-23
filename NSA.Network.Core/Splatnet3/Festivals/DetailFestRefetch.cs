@@ -6,7 +6,7 @@ namespace NSA.Network.Core.Splatnet3.Festivals;
 
 public class DetailFestRefetch : GraphQuery<DetailFestRefetchVariables>
 {
-    public override string RequestHash => "dc5c1890cec78094d919e71621e9b4bc1ee06cfa99812dcacb401b8116a1ccad";
+    public override string RequestHash => "c674025bfebfeb092a818d636323b46298c43e6c965439c919a4ece610fb330e";
 
     public required override DetailFestRefetchVariables Variables { get; init; }
 }

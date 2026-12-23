@@ -17,14 +17,15 @@
   <ItemGroup>
     <PackageReference Include="Base32768" Version="2.0.2" />
     <PackageReference Include="MessagePack" Version="4.1.2" />
-    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="10.9.0" />
-    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.11" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageReference Include="NetCord" Version="1.0.0-beta.19" />
     <PackageReference Include="NetCord.Hosting" Version="1.0.0-beta.19" />
     <PackageReference Include="NetCord.Hosting.Services" Version="1.0.0-beta.19" />
     <PackageReference Include="NetCord.Services" Version="1.0.0-beta.19" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
     <PackageReference Include="ZoneTree" Version="1.9.7" />
   </ItemGroup>
 

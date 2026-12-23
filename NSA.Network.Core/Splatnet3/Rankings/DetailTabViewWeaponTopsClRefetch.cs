@@ -12,7 +12,7 @@ public class DetailTabViewWeaponTopsClRefetch : GraphQuery<DetailTabViewWeaponTo
     public required override DetailTabViewWeaponTopsClRefetchVariables Variables { get; init; }
 }
 
-public class DetailTabViewWeaponTopsClRefetchVariables : XRankingPageVariables
+public class DetailTabViewWeaponTopsClRefetchVariables : WeaponTopsPageVariables
 {
 }
 

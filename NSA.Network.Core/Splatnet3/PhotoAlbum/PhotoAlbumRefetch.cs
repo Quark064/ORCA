@@ -5,7 +5,7 @@ namespace NSA.Network.Core.Splatnet3.PhotoAlbum;
 
 public class PhotoAlbumRefetch : GraphQuery
 {
-    public override string RequestHash => "0819c222d0b68fbcc7706f60b98e797da7d1fce637b45b3bdadca1ccdb692c86";
+    public override string RequestHash => "572baf921fa87dfd63eb6d7a753062d2fc567d16523253ebf6678fe2886a22dd";
 }
 
 public class PhotoAlbumRefetchResponse : GraphQLResponse<PhotoAlbumData>

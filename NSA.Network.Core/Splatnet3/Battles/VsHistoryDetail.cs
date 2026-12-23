@@ -12,7 +12,7 @@ namespace NSA.Network.Core.Splatnet3.Battles;
 
 public class VsHistoryDetail : GraphQuery<VsHistoryDetailVariables>
 {
-    public override string RequestHash => "f893e1ddcfb8a4fd645fd75ced173f18b2750e5cfba41d2669b9814f6ceaec46";
+    public override string RequestHash => "94faa2ff992222d11ced55e0f349920a82ac50f414ae33c83d1d1c9d8161c5dd";
 
     public required override VsHistoryDetailVariables Variables { get; init; }
 }
@@ -91,6 +91,9 @@ public class BankaraMatchHistory
 
     [JsonPropertyName("mode")]
     public BankaraMatchMode Mode { get; set; }
+
+    [JsonPropertyName("weaponPower")]
+    public double? WeaponPower { get; set; }
 }
 
 public class PlayerBattleTeam : BattleTeam
@@ -149,6 +152,9 @@ public class BattlePlayer
     [JsonPropertyName("byname")]
     public string Byname { get; set; } = string.Empty;
 
+    [JsonPropertyName("callSign")]
+    public CallSign CallSign { get; set; } = new();
+
     [JsonPropertyName("clothingGear")]
     public BattleGear ClothingGear { get; set; } = new();
 
@@ -190,6 +196,15 @@ public class BattlePlayer
 
     [JsonPropertyName("weapon")]
     public BattleWeapon Weapon { get; set; } = new();
+}
+
+public class CallSign
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
 }
 
 public class BattlePlayerProfile
@@ -314,6 +329,9 @@ public class BankaraMatchPower
 
 public class FestMatchHistory
 {
+    [JsonPropertyName("conchShell")]
+    public int? ConchShell { get; set; }
+
     [JsonPropertyName("contribution")]
     public int Contribution { get; set; }
 

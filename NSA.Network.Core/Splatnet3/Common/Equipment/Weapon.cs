@@ -87,7 +87,7 @@ public class EquippedWeapon : Weapon
     public int WeaponId { get; set; }
 }
 
-public class RecordedWeapon
+public abstract class RecordedWeaponBase
 {
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
@@ -107,20 +107,47 @@ public class RecordedWeapon
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
+    [JsonPropertyName("weaponId")]
+    public int WeaponId { get; set; }
+}
+
+public class RecordedWeapon : RecordedWeaponBase
+{
+    [JsonPropertyName("specialWeapon")]
+    public SpecialWeapon SpecialWeapon { get; set; } = new();
+
+    [JsonPropertyName("stats")]
+    public WeaponRecordStats? Stats { get; set; }
+
+    [JsonPropertyName("subWeapon")]
+    public SubWeapon SubWeapon { get; set; } = new();
+}
+
+public class CollectionWeapon : RecordedWeaponBase
+{
+    [JsonPropertyName("image")]
+    public Image Image { get; set; } = new();
+
     [JsonPropertyName("specialWeapon")]
     public RecordedSpecialWeapon SpecialWeapon { get; set; } = new();
 
     [JsonPropertyName("stats")]
-    public WeaponRecordStats? Stats { get; set; }
+    public WeaponCollectionStats? Stats { get; set; }
 
     [JsonPropertyName("subWeapon")]
     public RecordedSubWeapon SubWeapon { get; set; } = new();
 
     [JsonPropertyName("weaponCategory")]
     public WeaponCategoryReference WeaponCategory { get; set; } = new();
+}
 
-    [JsonPropertyName("weaponId")]
-    public int WeaponId { get; set; }
+public class OwnedWeapon
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("stats")]
+    public WeaponPowerStats? Stats { get; set; }
 }
 
 public class WeaponPaint
@@ -129,13 +156,19 @@ public class WeaponPaint
     public int Paint { get; set; }
 }
 
-public class WeaponRecordStats
+public class WeaponPowerStats
 {
+    [JsonPropertyName("maxWeaponPower")]
+    public double? MaxWeaponPower { get; set; }
+}
+
+public class WeaponCollectionStats : WeaponPowerStats
+{
+    [JsonPropertyName("currentWeaponPowerOrder")]
+    public WeaponPowerOrder? CurrentWeaponPowerOrder { get; set; }
+
     [JsonPropertyName("expToLevelUp")]
     public int ExpToLevelUp { get; set; }
-
-    [JsonPropertyName("lastUsedTime")]
-    public string? LastUsedTime { get; set; }
 
     [JsonPropertyName("level")]
     public int Level { get; set; }
@@ -148,4 +181,29 @@ public class WeaponRecordStats
 
     [JsonPropertyName("win")]
     public int Win { get; set; }
+}
+
+public class WeaponRecordStats : WeaponCollectionStats
+{
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
+    [JsonPropertyName("lastUsedTime")]
+    public string? LastUsedTime { get; set; }
+}
+
+// Only season history selects all four fields; the ranking and weapon queries select subsets.
+public class WeaponPowerOrder
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("order")]
+    public int? Order { get; set; }
+
+    [JsonPropertyName("weapon")]
+    public WeaponSummary? Weapon { get; set; }
+
+    [JsonPropertyName("weaponPower")]
+    public double? WeaponPower { get; set; }
 }

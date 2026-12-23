@@ -11,7 +11,7 @@ namespace NSA.Network.Core.Splatnet3.Schedules;
 
 public class StageSchedule : GraphQuery
 {
-    public override string RequestHash => "9b6b90568f990b2a14f04c25dd6eb53b35cc12ac815db85ececfccee64215edd";
+    public override string RequestHash => "4d18c17431b591452e7baab6e29d98dcf1bdc5eebe3a7b693d768e80c0d5ccef";
 }
 
 public class StageScheduleResponse : GraphQLResponse<StageScheduleData>
@@ -98,11 +98,29 @@ public class ScheduledFest
     [JsonPropertyName("teams")]
     public List<ScheduledFestTeam> Teams { get; set; } = [];
 
+    [JsonPropertyName("timetable")]
+    public List<FestTimetableEntry>? Timetable { get; set; }
+
     [JsonPropertyName("title")]
     public string Title { get; set; } = string.Empty;
 
-    [JsonPropertyName("tricolorStage")]
-    public VsStage? TricolorStage { get; set; }
+    [JsonPropertyName("tricolorStages")]
+    public List<VsStage>? TricolorStages { get; set; }
+}
+
+public class FestTimetableEntry : TimePeriod
+{
+    [JsonPropertyName("__typename")]
+    public string TypeName { get; set; } = string.Empty;
+
+    [JsonPropertyName("festMatchSettings")]
+    public List<FestTimetableSetting>? FestMatchSettings { get; set; }
+}
+
+public class FestTimetableSetting
+{
+    [JsonPropertyName("vsStages")]
+    public List<VsStage> VsStages { get; set; } = [];
 }
 
 public class ScheduledFestTeam
@@ -282,6 +300,9 @@ public class CoopEventSetting
     [JsonPropertyName("__typename")]
     public string TypeName { get; set; } = string.Empty;
 
+    [JsonPropertyName("boss")]
+    public CoopEnemySummary Boss { get; set; } = new();
+
     [JsonPropertyName("coopStage")]
     public ScheduledCoopStage CoopStage { get; set; } = new();
 
@@ -299,6 +320,9 @@ public class CoopRegularSetting
 
     [JsonPropertyName("__typename")]
     public string TypeName { get; set; } = string.Empty;
+
+    [JsonPropertyName("boss")]
+    public CoopEnemySummary Boss { get; set; } = new();
 
     [JsonPropertyName("coopStage")]
     public ScheduledCoopStage CoopStage { get; set; } = new();

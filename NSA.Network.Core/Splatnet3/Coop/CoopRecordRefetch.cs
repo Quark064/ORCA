@@ -1,13 +1,21 @@
 using NSA.Network.Core.Api;
+using NSA.Network.Core.Splatnet3.Common.Coop;
 using NSA.Network.Core.Splatnet3.Common.GraphQL;
+using System.Text.Json.Serialization;
 
 namespace NSA.Network.Core.Splatnet3.Coop;
 
 public class CoopRecordRefetch : GraphQuery
 {
-    public override string RequestHash => "563536def9d127eb5c66eef94f9f3e10e5af00b0be6b8faa1692ae259e023fb3";
+    public override string RequestHash => "b43e1e3fcfd8aeca37a32009c2f85d89d74b20cb566b68a846d50a7e9a494685";
 }
 
-public class CoopRecordRefetchResponse : GraphQLResponse<CoopRecordData>
+public class CoopRecordRefetchResponse : GraphQLResponse<CoopRecordRefetchData>
 {
+}
+
+public class CoopRecordRefetchData
+{
+    [JsonPropertyName("coopRecord")]
+    public CoopRecordSummary CoopRecord { get; set; } = new();
 }

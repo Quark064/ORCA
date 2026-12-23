@@ -16,9 +16,16 @@ public class MyOutfitsRefetch : GraphQuery<MyOutfitsRefetchVariables>
 
 public class MyOutfitsRefetchVariables
 {
+    [JsonPropertyName("cursor")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cursor { get; set; }
+
     [JsonPropertyName("fetchEquipments")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public bool? FetchEquipments { get; set; }
+    public bool? FetchEquipments { get; set; } = true;
+
+    [JsonPropertyName("first")]
+    public int First { get; set; } = 5;
 }
 
 public class MyOutfitsRefetchResponse : GraphQLResponse<MyOutfitsRefetchData>

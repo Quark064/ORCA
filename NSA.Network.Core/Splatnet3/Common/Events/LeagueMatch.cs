@@ -36,6 +36,9 @@ public class LeagueMatchHistoryGroup
     [JsonPropertyName("leagueMatchEvent")]
     public LeagueMatchEventSummary LeagueMatchEvent { get; set; } = new();
 
+    [JsonPropertyName("measurementState")]
+    public XMatchMeasurementState? MeasurementState { get; set; }
+
     [JsonPropertyName("myLeaguePower")]
     public double? MyLeaguePower { get; set; }
 

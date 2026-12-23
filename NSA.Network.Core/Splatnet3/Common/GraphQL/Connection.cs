@@ -47,6 +47,15 @@ public class Connection<T> where T : class, new()
     public PageInfo PageInfo { get; set; } = new();
 }
 
+public class CursorPaginationVariables
+{
+    [JsonPropertyName("cursor")]
+    public string? Cursor { get; set; }
+
+    [JsonPropertyName("first")]
+    public int First { get; set; } = 10;
+}
+
 public class PageInfo
 {
     [JsonPropertyName("endCursor")]
