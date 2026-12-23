@@ -7,7 +7,7 @@ namespace ORCA.Main.Modules;
 
 
 [SlashCommand("s3", "Use Splatnet3 features [must have an active NSO subscription and Splatoon 3].")]
-public class Splatoon3Module(
+public class Splatnet3Module(
     TokenBoss tokens,
     SessionBoss sb,
     ILogger<AccountModule> logger)

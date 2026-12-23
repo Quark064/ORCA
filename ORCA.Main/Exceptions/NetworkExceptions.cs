@@ -6,6 +6,8 @@ public static class NetworkExceptions
 
     public class ApiTokensGetFailure : Exception { }
 
+    public class AboutMeGetFailure : Exception { }
+
     public class NsaTokenGetFailure : Exception { }
 
     public class MediaGetFailure : Exception { }
@@ -19,6 +21,8 @@ public static class NetworkExceptions
     public class GameWebTokenGetFailure : Exception { }
 
     public class BulletTokenGetFailure : Exception { }
+
+    public class GraphQueryGetFailure : Exception { }
 
     public class RemoteResourceGetFailure : Exception { }
 }

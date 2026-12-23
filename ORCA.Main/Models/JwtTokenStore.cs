@@ -5,7 +5,7 @@ using System.Buffers.Text;
 namespace ORCA.Main.Models;
 
 [MessagePackObject]
-public class JwtTokenStore
+public sealed class JwtTokenStore
 {
     [Key(0)]
     public required byte[] Header { get; init; }

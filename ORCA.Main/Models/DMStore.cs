@@ -3,7 +3,7 @@
 namespace ORCA.Main.Models;
 
 [MessagePackObject]
-public record DMStore
+public sealed record DMStore
 {
     [Key(0)]
     [MessagePackFormatter(typeof(JwtTokenFormatter<,>))]

@@ -77,7 +77,7 @@ public class NetworkingBoss(
 
 
     public Task<UsersMeResponse> GetUsersMe(UsersMe request) =>
-        SendJsonAsync<UsersMeResponse, NetworkExceptions.ApiTokensGetFailure>
+        SendJsonAsync<UsersMeResponse, NetworkExceptions.AboutMeGetFailure>
         (
             client: _http1Client,
             method: HttpMethod.Get,
@@ -89,7 +89,6 @@ public class NetworkingBoss(
             {
                 httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.AccessToken);
                 httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-                httpRequest.Headers.TryAddWithoutValidation("Accept-Language", "en-US");
             }
         );
 
@@ -104,12 +103,37 @@ public class NetworkingBoss(
             userAgent: _envInfo.WebViewUserAgent,
             configureRequest: (httpRequest) =>
             {
-                httpRequest.Headers.TryAddWithoutValidation("x-app-ver", _envInfo.Version.ToString());
                 httpRequest.Headers.TryAddWithoutValidation("x-gamewebtoken", request.GameWebToken);
-                httpRequest.Headers.TryAddWithoutValidation("accept-language", "en-US");
-                httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
+                httpRequest.Headers.TryAddWithoutValidation("x-app-ver", _envInfo.Version.ToString());
 
+                httpRequest.Headers.AcceptLanguage.ParseAdd(request.Locale);
+                httpRequest.Headers.TryAddWithoutValidation("cookie", "_dnt=1");
+            }
+        );
 
+    public Task<TResponse> SendGraphQuery<TResponse>(GraphQuery request) =>
+        SendJsonAsync<TResponse, NetworkExceptions.GraphQueryGetFailure>
+        (
+            client: _http2Client,
+            method: HttpMethod.Post,
+            request: request,
+            requestName: nameof(SendGraphQuery),
+            userAgent: _envInfo.WebViewUserAgent,
+            buildContent: () =>
+            {
+                return new StringContent(
+                    request.BuildJsonBody(),
+                    Encoding.UTF8,
+                    new MediaTypeHeaderValue("application/json")
+                );
+            },
+            configureRequest: (httpRequest) =>
+            {
+                httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.BulletToken);
+                httpRequest.Headers.TryAddWithoutValidation("x-requested-with", _envInfo.Identifier);
+
+                httpRequest.Headers.AcceptLanguage.ParseAdd(request.Locale);
+                httpRequest.Headers.TryAddWithoutValidation("cookie", "_dnt=1");
             }
         );
 
@@ -195,12 +219,31 @@ public class NetworkingBoss(
 
     #region Remote Resource
 
+    public async Task<byte[]> GetImage(string url)
+    {
+        try
+        {
+            using var request = CreateRequest(_http2Client, HttpMethod.Get, url, _envInfo.WebViewUserAgent);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("image/*"));
+
+            using var response = await _http2Client.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadAsByteArrayAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Image download failed.");
+            throw new NetworkExceptions.RemoteResourceGetFailure();
+        }
+    }
+
     public async Task<RemoteResource> GetRemoteResourceStream(string url)
     {
         HttpResponseMessage? response = null;
         try
         {
-            using var request = CreateRequest(_http2Client, HttpMethod.Get, url, _envInfo.AppUserAgent);
+            using var request = CreateRequest(_http2Client, HttpMethod.Get, url, _envInfo.WebViewUserAgent);
             response = await _http2Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
             response.EnsureSuccessStatusCode();
 

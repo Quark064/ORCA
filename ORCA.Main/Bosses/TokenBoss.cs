@@ -10,11 +10,12 @@ using ORCA.Main.Util;
 
 namespace ORCA.Main.Bosses;
 
-public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw)
+public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw, AppletIds appletIds)
 {
     private readonly DatabaseBoss _db = db;
     private readonly DiscordLinkBoss _lk = lk;
     private readonly NetworkingBoss _nw = nw;
+    private readonly AppletIds _appletIds = appletIds;
 
     public async Task<string> ExchangeSessionCode(ulong userId, string tokenCode)
     {
@@ -173,7 +174,7 @@ public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw)
         var wsTokenRequest = new WebServiceToken
         {
             AccountLoginToken = state.Tokens.NsaToken!,
-            ServiceId = 4834290508791808, // Splatoon 3 Applet ID
+            ServiceId = _appletIds.Splatnet3,
             RequestId = requestId,
             UnixTimestampSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             AttestationToken = session.GenerateAttestationToken(GenMethod.H2, state.Tokens.NsaToken!, requestId)
@@ -182,7 +183,8 @@ public class TokenBoss(DatabaseBoss db, DiscordLinkBoss lk, NetworkingBoss nw)
 
         var btRequest = new BulletToken
         {
-            GameWebToken = wsResponse.GameWebToken
+            GameWebToken = wsResponse.GameWebToken,
+            Locale = state.UserInfo.Language
         };
         var btResponse = await _nw.GetBulletToken(btRequest);
 

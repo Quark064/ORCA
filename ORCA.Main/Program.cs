@@ -18,6 +18,8 @@ var builder = Host.CreateApplicationBuilder(args);
 var orcaConfig = builder.Configuration.GetRequiredSection("ORCA");
 var envInfo = orcaConfig.GetRequiredSection("NintendoApp").Get<EnvInfo>()
     ?? throw new InvalidOperationException("Configuration 'ORCA:NintendoApp' is required.");
+var appletIds = orcaConfig.GetRequiredSection("Applets").Get<AppletIds>()
+    ?? throw new InvalidOperationException("Configuration 'ORCA:Applets' is required.");
 
 static void ConfigureNintendoHandler(SocketsHttpHandler handler, IServiceProvider _)
 {
@@ -28,12 +30,14 @@ static void ConfigureNintendoHandler(SocketsHttpHandler handler, IServiceProvide
 // Add Middleware
 builder.Services
     .AddDiscordGateway()
-    .AddMemoryCache()
     .AddApplicationCommands<ApplicationCommandInteraction, ApplicationCommandContext>(
         options =>
         {
             options.ResultHandler = new ModuleExceptionHandler();
         });
+
+builder.Services.AddMemoryCache();
+builder.Services.AddHybridCache();
 
 // Configure HTTP Clients
 builder.Services.AddHttpClient(NetworkingBoss.Http1ClientName, client => client.DefaultRequestVersion = HttpVersion.Version11)
@@ -46,12 +50,14 @@ builder.Services.AddHttpClient(NetworkingBoss.Http2ClientName, client => client.
 
 // Add DI Services
 builder.Services.AddSingleton(envInfo);
+builder.Services.AddSingleton(appletIds);
 
 builder.Services.AddSingleton<DatabaseBoss>();
 builder.Services.AddSingleton<NetworkingBoss>();
 builder.Services.AddSingleton<SessionBoss>();
 builder.Services.AddSingleton<DiscordLinkBoss>();
 builder.Services.AddSingleton<TokenBoss>();
+builder.Services.AddSingleton<ImageBoss>();
 
 var host = builder.Build();
 host.AddModules(typeof(Program).Assembly);

@@ -63,6 +63,11 @@ public sealed class ModuleExceptionHandler() : IApplicationCommandResultHandler<
                         "Failed to exchange Session Token with Nintendo. Please try again later, or try re-adding your account.", true);
                     break;
 
+                case NetworkExceptions.AboutMeGetFailure:
+                    await context.Interaction.SendReplyDeferredAsync(
+                        "Failed to get account information from Nintendo. Please try again later.", true);
+                    break;
+
                 case NetworkExceptions.NsaTokenGetFailure:
                     await context.Interaction.SendReplyDeferredAsync(
                         "Failed to authenticate with Nintendo Switch App services. Please try again later.", true);
@@ -70,7 +75,7 @@ public sealed class ModuleExceptionHandler() : IApplicationCommandResultHandler<
 
                 case NetworkExceptions.MediaGetFailure:
                     await context.Interaction.SendReplyDeferredAsync(
-                        "Failed to get uploaded media from Nintendo. Please try again later.", true);
+                        "Failed to get media from Nintendo. Please try again later.", true);
                     break;
 
                 case NetworkExceptions.SelfGetFailure:
@@ -95,7 +100,12 @@ public sealed class ModuleExceptionHandler() : IApplicationCommandResultHandler<
 
                 case NetworkExceptions.BulletTokenGetFailure:
                     await context.Interaction.SendReplyDeferredAsync(
-                        "Failed to get Splatnet3 access token from Nintendo. Please try again later.", true);
+                        "Failed to get Splatnet3 access token from Nintendo. You must have played Splatoon 3 and have a valid NSO subscription.", true);
+                    break;
+
+                case NetworkExceptions.GraphQueryGetFailure:
+                    await context.Interaction.SendReplyDeferredAsync(
+                        "Failed to execute the required GraphQL query with Splatnet3. Please try again later.", true);
                     break;
 
                 case NetworkExceptions.RemoteResourceGetFailure:

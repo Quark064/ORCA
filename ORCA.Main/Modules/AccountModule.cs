@@ -27,7 +27,7 @@ public class AccountModule(
     [SubSlashCommand("login_step_1", "Send sign-in instructions to DMs.")]
     public async Task LoginStep1()
     {
-        await Context.Interaction.Defer(true);    
+        await Context.Interaction.Defer(true);
 
         var userId = Context.User.Id;
         var dmChannel = await Context.User.GetDMChannelAsync();

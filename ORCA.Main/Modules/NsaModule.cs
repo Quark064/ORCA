@@ -96,7 +96,7 @@ public class NsaModule(
             return;
         }
 
-        // Videos are too large to reupload to Discord, so just embed the link.
+        // Videos are too large to re-upload to Discord, so just embed the link.
         if (latestUpload.Type == "video")
         {
             await Context.Interaction.SendReplyDeferredAsync(
