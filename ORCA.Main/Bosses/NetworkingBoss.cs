@@ -17,7 +17,7 @@ namespace ORCA.Main.Bosses;
 public class NetworkingBoss(
     IHttpClientFactory clientFactory,
     EnvInfo envInfo,
-    Splatnet3Info splatnet3Info,
+    Splatnet3Info s3Info,
 
     ILogger<NetworkingBoss> logger
     )
@@ -29,7 +29,7 @@ public class NetworkingBoss(
     private readonly HttpClient _http2Client = clientFactory.CreateClient(Http2ClientName);
 
     private readonly EnvInfo _envInfo = envInfo;
-    private readonly Splatnet3Info _s3Info = splatnet3Info;
+    private readonly Splatnet3Info _s3Info = s3Info;
 
     private readonly ILogger _logger = logger;
 

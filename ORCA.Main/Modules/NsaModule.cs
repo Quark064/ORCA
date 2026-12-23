@@ -11,14 +11,14 @@ namespace ORCA.Main.Modules;
 
 [SlashCommand("nsa", "Use features of the Nintendo Switch App [NSA].")]
 public class NsaModule(
-    TokenBoss tokens,
+    TokenBoss tk,
     NetworkingBoss nw,
     SessionBoss sb,
     DatabaseBoss db,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
-    private readonly TokenBoss _tk = tokens;
+    private readonly TokenBoss _tk = tk;
     private readonly NetworkingBoss _nw = nw;
     private readonly SessionBoss _sb = sb;
     private readonly DatabaseBoss _db = db;

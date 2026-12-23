@@ -12,14 +12,14 @@ namespace ORCA.Main.Modules;
 
 [SlashCommand("account", "Manage or link a Nintendo Account.")]
 public class AccountModule(
-    DiscordLinkBoss links,
-    TokenBoss tokens,
+    DiscordLinkBoss lk,
+    TokenBoss tk,
     NetworkingBoss nw,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
-    private readonly DiscordLinkBoss _lk = links;
-    private readonly TokenBoss _tk = tokens;
+    private readonly DiscordLinkBoss _lk = lk;
+    private readonly TokenBoss _tk = tk;
     private readonly NetworkingBoss _nw = nw;
 
     private readonly ILogger _logger = logger;

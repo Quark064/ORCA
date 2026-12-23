@@ -5,19 +5,19 @@ using ORCA.Main.Models;
 
 namespace ORCA.Main.Bosses;
 
-public class SessionBoss(IMemoryCache cache, EnvInfo appProfile)
+public class SessionBoss(IMemoryCache cache, EnvInfo envInfo)
 {
-    public Version Version { get; } = appProfile.Version;
-    public GenPlatform Platform { get; } = appProfile.Platform;
+    public Version Version { get; } = envInfo.Version;
+    public GenPlatform Platform { get; } = envInfo.Platform;
 
-    private readonly IMemoryCache _sCache = cache;
+    private readonly IMemoryCache _cache = cache;
     private readonly Lock _sGenerationLock = new();
 
     public Session GetSession(ulong discordId)
     {
         lock (_sGenerationLock)
         {
-            return _sCache.GetOrCreate(discordId, entry =>
+            return _cache.GetOrCreate(discordId, entry =>
             {
                 entry.SetSlidingExpiration(TimeSpan.FromHours(1));
 

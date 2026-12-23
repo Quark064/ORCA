@@ -9,14 +9,14 @@ namespace ORCA.Main.Modules;
 
 [SlashCommand("s3", "Use Splatnet3 features [must have an active NSO subscription and Splatoon 3].")]
 public class Splatnet3Module(
-    TokenBoss tokens,
+    TokenBoss tk,
     SessionBoss sb,
     NetworkingBoss nw,
     DatabaseBoss db,
     ILogger<AccountModule> logger)
     : ApplicationCommandModule<ApplicationCommandContext>
 {
-    private readonly TokenBoss _tokens = tokens;
+    private readonly TokenBoss _tk = tk;
     private readonly SessionBoss _sb = sb;
     private readonly NetworkingBoss _nw = nw;
     private readonly DatabaseBoss _db = db;
@@ -33,7 +33,7 @@ public class Splatnet3Module(
         var session = _sb.GetSession(userId);
 
         var userInfo = _db.GetUserInfo(userId);
-        var bulletToken = await _tokens.GetBulletTokenAsync(userId, dmChannel, session);
+        var bulletToken = await _tk.GetBulletTokenAsync(userId, dmChannel, session);
 
         var request = new HistoryRecord
         {
